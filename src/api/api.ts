@@ -1,7 +1,7 @@
 import axios from "axios";
 
 const http = axios.create({
-    baseURL : "https://dapur-neka.vercel.app/api",
+    baseURL : "https://dapur-neka.vercel.app/apis",
     headers : {
         Accept : "application/json"
     }
