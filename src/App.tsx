@@ -1,64 +1,65 @@
-import axios from "axios";
-import http from "./api/api";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { AuthProvider } from "./contexts/AuthContext";
+import { CartProvider } from "./contexts/CartContext";
+import { AdminRoute, GuestRoute, ProtectedRoute } from "./routes/guards";
+import { MainLayout } from "./layouts/MainLayout";
+import { AdminLayout } from "./layouts/AdminLayout";
+import { HomePage } from "./pages/HomePage";
+import { MenuPage } from "./pages/MenuPage";
+import { ProductDetailPage } from "./pages/ProductDetailPage";
+import { AboutPage } from "./pages/AboutPage";
+import { CartPage } from "./pages/CartPage";
+import { CheckoutPage } from "./pages/CheckoutPage";
+import { PaymentSuccessPage } from "./pages/PaymentSuccessPage";
+import { OrdersPage } from "./pages/OrdersPage";
+import { OrderDetailPage } from "./pages/OrderDetailPage";
+import { LoginPage } from "./pages/LoginPage";
+import { RegisterPage } from "./pages/RegisterPage";
+import { NotFoundPage } from "./pages/NotFoundPage";
+import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
+import { AdminProductsPage } from "./pages/admin/AdminProductsPage";
+import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
+import { AdminOrderDetailPage } from "./pages/admin/AdminOrderDetailPage";
 
 export default function App() {
-    async function submit() {
-        try {
-            const response = await http.post("orders", {
-                customer_name: "John Doe",
-                customer_email: "john@example.com",
-                customer_phone: "08123456789",
-                due_date: "2026-08-20",
-                reminder_sent: 0,
-                items: [
-                    { product_id: 1, quantity: 2 },
-                    { product_id: 2, quantity: 1 }
-                ]
-            });
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <CartProvider>
+          <Routes>
+            <Route element={<MainLayout />}>
+              <Route index element={<HomePage />} />
+              <Route path="menu" element={<MenuPage />} />
+              <Route path="menu/:id" element={<ProductDetailPage />} />
+              <Route path="tentang-kami" element={<AboutPage />} />
+              <Route path="cart" element={<CartPage />} />
 
-            console.log("Order Created:", response.data);
+              <Route element={<GuestRoute />}>
+                <Route path="login" element={<LoginPage />} />
+                <Route path="register" element={<RegisterPage />} />
+              </Route>
 
-            const snapToken = response.data.snap_token;
+              <Route element={<ProtectedRoute />}>
+                <Route path="checkout" element={<CheckoutPage />} />
+                <Route path="payment/success" element={<PaymentSuccessPage />} />
+                <Route path="orders" element={<OrdersPage />} />
+                <Route path="orders/:id" element={<OrderDetailPage />} />
+              </Route>
 
-            if (!snapToken) {
-                alert("Failed to get payment token");
-                return;
-            }
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
 
-            window.snap.pay(snapToken, {
-                onSuccess: function (result) {
-                    console.log("Success:", result);
-                    alert("Payment Success!");
-                },
-                onPending: function (result) {
-                    console.log("Pending payment:", result);
-                    alert("Waiting for payment!");
-                },
-                onError: function (result) {
-                    console.error("Payment failed:", result);
-                    alert("Payment failed!");
-                },
-                onClose: function () {
-                    alert("You closed the payment popup without finishing!");
-                }
-            });
-
-        } catch (error) {
-            if (axios.isAxiosError(error)) {
-                console.log("STATUS:", error.response?.status);
-                console.log("RESPONSE:", error.response?.data);
-                console.log("REQUEST:", error.config);
-            } else {
-                console.error(error);
-            }
-        }
-    }
-
-    return (
-        <div>
-            <button type="button" onClick={submit}>
-                Submit & Pay
-            </button>
-        </div>
-    );
+            <Route element={<AdminRoute />}>
+              <Route path="admin" element={<AdminLayout />}>
+                <Route index element={<AdminDashboardPage />} />
+                <Route path="products" element={<AdminProductsPage />} />
+                <Route path="orders" element={<AdminOrdersPage />} />
+                <Route path="orders/:id" element={<AdminOrderDetailPage />} />
+              </Route>
+            </Route>
+          </Routes>
+        </CartProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
