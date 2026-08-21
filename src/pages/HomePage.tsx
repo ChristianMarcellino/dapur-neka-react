@@ -78,7 +78,7 @@ export function HomePage() {
           {[
             { title: "Dimasak Setiap Hari", body: "Bahan segar dari pasar, dimasak pagi hari sebelum dijual." },
             { title: "Bayar Fleksibel", body: "Bayar penuh sekarang, atau 50% dulu dan sisanya sebelum jatuh tempo." },
-            { title: "Pembayaran Aman", body: "Transaksi diproses Midtrans dengan berbagai metode pembayaran." },
+            { title: "Pembayaran Aman", body: "Transaksi diproses Xendit dengan berbagai metode pembayaran." },
           ].map((item) => (
             <div key={item.title}>
               <h3 className="font-display text-lg font-semibold text-ink">{item.title}</h3>

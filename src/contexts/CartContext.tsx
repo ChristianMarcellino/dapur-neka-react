@@ -12,6 +12,7 @@ interface CartContextValue {
   updateQuantity: (productId: number, quantity: number) => void;
   removeItem: (productId: number) => void;
   clearCart: () => void;
+  validateAndUpdateItems: (currentProducts: Product[]) => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -65,6 +66,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = useCallback(() => setItems([]), []);
 
+  const validateAndUpdateItems = useCallback((currentProducts: Product[]) => {
+    setItems((current) => {
+      return current
+        .map((item) => {
+          const product = currentProducts.find((p) => p.id === item.product.id);
+          if (!product) return null;
+          if (product.stock === 0) return null;
+          return {
+            ...item,
+            product,
+            quantity: Math.min(item.quantity, product.stock),
+          };
+        })
+        .filter((item): item is CartItem => item !== null);
+    });
+  }, []);
+
   const { totalItems, totalPrice } = useMemo(() => {
     return items.reduce(
       (acc, item) => ({
@@ -76,8 +94,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items]);
 
   const value = useMemo(
-    () => ({ items, totalItems, totalPrice, addItem, updateQuantity, removeItem, clearCart }),
-    [items, totalItems, totalPrice, addItem, updateQuantity, removeItem, clearCart],
+    () => ({ items, totalItems, totalPrice, addItem, updateQuantity, removeItem, clearCart, validateAndUpdateItems }),
+    [items, totalItems, totalPrice, addItem, updateQuantity, removeItem, clearCart, validateAndUpdateItems],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

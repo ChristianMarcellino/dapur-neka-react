@@ -3,9 +3,11 @@ import type { FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
+import { useToast } from "../contexts/ToastContext";
 import { Button, Input } from "../components/ui";
 
 export function LoginPage() {
+  const { showToast } = useToast();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -23,6 +25,7 @@ export function LoginPage() {
 
     try {
       const user = await login(email, password);
+      showToast("success", `Selamat datang, ${user.name}!`);
       navigate(from ?? (user.role === "admin" ? "/admin" : "/menu"), { replace: true });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 401) {

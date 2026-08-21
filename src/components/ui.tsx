@@ -16,9 +16,10 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
 }
 
-export function Button({ variant = "primary", className = "", ...props }: ButtonProps) {
+export function Button({ variant = "primary", className = "", type = "button", ...props }: ButtonProps) {
   return (
     <button
+      type={type}
       className={`rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors ${BUTTON_VARIANTS[variant]} ${className}`}
       {...props}
     />
@@ -149,6 +150,75 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
           Coba Lagi
         </Button>
       )}
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  title,
+  message,
+  confirmText = "Hapus",
+  cancelText = "Batal",
+  onConfirm,
+  onCancel,
+  isConfirming = false,
+}: {
+  title: string;
+  message: string;
+  confirmText?: string;
+  cancelText?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  isConfirming?: boolean;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" onClick={onCancel}>
+      <div
+        className="w-full max-w-md rounded-2xl bg-cream p-6 shadow-xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 className="font-display text-xl font-semibold text-ink">{title}</h2>
+        <p className="mt-2 text-sm text-ink-soft">{message}</p>
+        <div className="mt-6 flex justify-end gap-3">
+          <Button variant="ghost" onClick={onCancel} disabled={isConfirming}>
+            {cancelText}
+          </Button>
+          <Button variant="danger" onClick={onConfirm} disabled={isConfirming}>
+            {isConfirming ? "Memproses..." : confirmText}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const TOAST_STYLES: Record<string, string> = {
+  success: "bg-emerald-100 text-emerald-900 border-emerald-200",
+  error: "bg-red-100 text-red-900 border-red-200",
+  info: "bg-brand-light text-brand border-brand/30",
+};
+
+export function ToastContainer({ toasts, onRemove }: { toasts: Array<{ id: string; type: string; message: string }>; onRemove: (id: string) => void }) {
+  return (
+    <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      {toasts.map((toast) => (
+        <div
+          key={toast.id}
+          className={`flex items-center gap-3 rounded-lg border px-4 py-3 shadow-lg transition-all ${TOAST_STYLES[toast.type] ?? TOAST_STYLES.info}`}
+        >
+          <span className="text-sm font-medium">{toast.message}</span>
+          <button
+            type="button"
+            onClick={() => onRemove(toast.id)}
+            className="text-current opacity-60 hover:opacity-100"
+            aria-label="Tutup"
+          >
+            <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
+              <path d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z" />
+            </svg>
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

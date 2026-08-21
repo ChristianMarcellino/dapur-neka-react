@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Order, OrderStatus } from "../../types";
-import { fetchAdminOrder, updateOrderStatus } from "../../services/orders";
+import { deleteOrder, fetchAdminOrder, updateOrderStatus } from "../../services/orders";
 import { formatDate, formatRupiah, orderStatusLabel } from "../../utils/format";
-import { Button, ErrorState, Select, Spinner, StatusBadge } from "../../components/ui";
+import { useToast } from "../../contexts/ToastContext";
+import { Button, ConfirmDialog, ErrorState, Select, Spinner, StatusBadge } from "../../components/ui";
 
 const STATUS_OPTIONS: OrderStatus[] = ["pending", "partially_paid", "paid", "cancelled", "failed"];
 
 export function AdminOrderDetailPage() {
+  const { showToast } = useToast();
   const { id } = useParams();
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -15,6 +17,8 @@ export function AdminOrderDetailPage() {
   const [status, setStatus] = useState<OrderStatus>("pending");
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const load = useCallback(() => {
     if (!id) return;
@@ -41,11 +45,28 @@ export function AdminOrderDetailPage() {
     try {
       const updated = await updateOrderStatus(order.id, status);
       setOrder(updated);
+      showToast("success", "Status pesanan berhasil diperbarui");
       setSaveMessage("Status berhasil diperbarui.");
     } catch {
       setSaveMessage("Gagal memperbarui status.");
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!order) return;
+    setIsDeleting(true);
+
+    try {
+      await deleteOrder(order.id);
+      showToast("success", "Pesanan berhasil dihapus");
+      window.location.href = "/admin/orders";
+    } catch {
+      setSaveMessage("Gagal menghapus pesanan.");
+      setDeleteConfirm(false);
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -65,7 +86,12 @@ export function AdminOrderDetailPage() {
           <h1 className="font-display text-3xl font-bold text-ink">Pesanan #{order.id}</h1>
           <p className="mt-1 text-sm text-ink-soft">{formatDate(order.created_at)}</p>
         </div>
-        <StatusBadge status={order.status} />
+        <div className="flex items-center gap-3">
+          <StatusBadge status={order.status} />
+          <Button variant="danger" onClick={() => setDeleteConfirm(true)}>
+            Hapus Pesanan
+          </Button>
+        </div>
       </div>
 
       <section className="mt-6 rounded-2xl border border-ink/10 bg-cream p-5">
@@ -152,6 +178,18 @@ export function AdminOrderDetailPage() {
         </div>
         {saveMessage && <p className="mt-3 text-sm text-ink-soft">{saveMessage}</p>}
       </section>
+
+      {deleteConfirm && (
+        <ConfirmDialog
+          title="Hapus Pesanan"
+          message={`Apakah Anda yakin ingin menghapus pesanan #${order?.id}? Tindakan ini tidak dapat dibatalkan.`}
+          confirmText="Hapus"
+          cancelText="Batal"
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteConfirm(false)}
+          isConfirming={isDeleting}
+        />
+      )}
     </div>
   );
 }

@@ -1,15 +1,33 @@
+import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { fetchProducts } from "../services/products";
 import { useAuth } from "../contexts/AuthContext";
 import { useCart } from "../contexts/CartContext";
+import { useToast } from "../contexts/ToastContext";
 import { formatRupiah } from "../utils/format";
 import { Button, EmptyState } from "../components/ui";
 import { QuantitySelector } from "../components/QuantitySelector";
 import { dishEmoji } from "../components/ProductCard";
 
 export function CartPage() {
-  const { items, totalItems, totalPrice, updateQuantity, removeItem } = useCart();
+  const { showToast } = useToast();
+  const { items, totalItems, totalPrice, updateQuantity, removeItem, validateAndUpdateItems } = useCart();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (items.length === 0) return;
+    fetchProducts()
+      .then((products) => {
+        validateAndUpdateItems(products);
+      })
+      .catch(() => {});
+  }, [items.length, validateAndUpdateItems]);
+
+  function handleRemove(productId: number, productName: string) {
+    removeItem(productId);
+    showToast("info", `${productName} dihapus dari keranjang`);
+  }
 
   function goToCheckout() {
     navigate(isAuthenticated ? "/checkout" : "/login", {
@@ -58,7 +76,7 @@ export function CartPage() {
                 />
                 <button
                   type="button"
-                  onClick={() => removeItem(item.product.id)}
+                  onClick={() => handleRemove(item.product.id, item.product.name)}
                   className="text-xs font-medium text-red-700 hover:underline"
                 >
                   Hapus

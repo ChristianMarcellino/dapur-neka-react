@@ -1,8 +1,49 @@
+import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import type { Order } from "../types";
+import { fetchOrder } from "../services/orders";
+import { formatDate, formatRupiah } from "../utils/format";
+import { ErrorState, Spinner, StatusBadge } from "../components/ui";
 
 export function PaymentSuccessPage() {
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get("order");
+  const [order, setOrder] = useState<Order | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadOrder = useCallback(() => {
+    if (!orderId) return;
+    fetchOrder(Number(orderId))
+      .then(setOrder)
+      .catch(() => setError("Gagal memuat pesanan."));
+  }, [orderId]);
+
+  useEffect(() => {
+    if (!orderId) {
+      setError("ID pesanan tidak ditemukan.");
+      setIsLoading(false);
+      return;
+    }
+ 
+    setIsLoading(true);
+    loadOrder().finally(() => setIsLoading(false));
+  }, [orderId, loadOrder]);
+
+  useEffect(() => {
+    if (!order) return;
+    const needsRefresh = order.status === "pending" || order.status === "partially_paid";
+    if (!needsRefresh) return;
+
+    const interval = setInterval(() => {
+      loadOrder();
+    }, 3000);
+
+    return () => clearInterval(interval);
+  }, [order, loadOrder]);
+
+  if (isLoading) return <Spinner />;
+  if (error) return <ErrorState message={error} />;
 
   return (
     <div className="mx-auto max-w-xl px-4 py-20 text-center">
@@ -10,10 +51,27 @@ export function PaymentSuccessPage() {
         ✓
       </div>
       <h1 className="mt-6 font-display text-3xl font-bold text-ink">Pembayaran Diterima</h1>
-      <p className="mt-3 text-ink-soft">
-        Terima kasih! Pembayaran Anda sedang diverifikasi. Status pesanan akan diperbarui secara
-        otomatis setelah verifikasi selesai.
-      </p>
+      {order && (
+        <>
+          <p className="mt-3 text-ink-soft">
+            Terima kasih! Pembayaran untuk pesanan #{order.id} telah diterima.
+          </p>
+          <div className="mt-6 rounded-2xl border border-ink/10 bg-cream p-5 text-left">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-ink-soft">Status</span>
+              <StatusBadge status={order.status} />
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <span className="text-sm text-ink-soft">Tanggal</span>
+              <span className="text-sm font-medium text-ink">{formatDate(order.created_at)}</span>
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <span className="text-sm text-ink-soft">Total</span>
+              <span className="text-sm font-medium text-ink">{formatRupiah(order.total)}</span>
+            </div>
+          </div>
+        </>
+      )}
       <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
         {orderId && (
           <Link

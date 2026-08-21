@@ -4,9 +4,10 @@ import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
 import { useCart } from "../contexts/CartContext";
+import { useToast } from "../contexts/ToastContext";
 import { createOrder } from "../services/orders";
 import { formatRupiah } from "../utils/format";
-import { paySnap } from "../utils/snap";
+import { openInvoiceUrl } from "../utils/snap";
 import { Button, Input } from "../components/ui";
 
 function minDueDate(): string {
@@ -16,6 +17,7 @@ function minDueDate(): string {
 }
 
 export function CheckoutPage() {
+  const { showToast } = useToast();
   const { user } = useAuth();
   const { items, totalPrice, clearCart } = useCart();
   const navigate = useNavigate();
@@ -48,6 +50,14 @@ export function CheckoutPage() {
     setError(null);
     setIsSubmitting(true);
 
+    const outOfStockItems = items.filter((item) => item.quantity > item.product.stock);
+    if (outOfStockItems.length > 0) {
+      const names = outOfStockItems.map((item) => item.product.name).join(", ");
+      setError(`Stok tidak cukup untuk: ${names}. Silakan perbarui keranjang Anda.`);
+      setIsSubmitting(false);
+      return;
+    }
+
     try {
       const response = await createOrder({
         customer_name: name,
@@ -60,13 +70,10 @@ export function CheckoutPage() {
 
       const orderId = response.data.id;
       clearCart();
+      showToast("success", "Pesanan berhasil dibuat");
 
-      paySnap(response.snap_token, {
-        onSuccess: () => {navigate(`/payment/success?order=${orderId}`); },
-        onPending: () => navigate(`/orders/${orderId}`),
-        onError: () => navigate(`/orders/${orderId}`),
-        onClose: () => navigate(`/orders/${orderId}`),
-      });
+      openInvoiceUrl(response.invoice_url);
+      navigate(`/orders/${orderId}`);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
         const data = err.response.data as { message?: string };

@@ -78,5 +78,5 @@ export interface AuthResponse {
 export interface CreateOrderResponse {
   message: string;
   data: Order;
-  snap_token: string;
+  invoice_url: string;
 }

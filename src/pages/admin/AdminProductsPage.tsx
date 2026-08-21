@@ -3,13 +3,15 @@ import type { FormEvent } from "react";
 import type { Product } from "../../types";
 import {
   createProduct,
+  deleteProduct,
   fetchProducts,
   updateProduct,
   updateProductStock,
 } from "../../services/products";
 import type { ProductPayload } from "../../services/products";
 import { formatRupiah } from "../../utils/format";
-import { Button, ErrorState, Input, Modal, Spinner } from "../../components/ui";
+import { useToast } from "../../contexts/ToastContext";
+import { Button, ConfirmDialog, ErrorState, Input, Modal, Spinner } from "../../components/ui";
 
 interface ProductFormState {
   name: string;
@@ -21,9 +23,11 @@ interface ProductFormState {
 const EMPTY_FORM: ProductFormState = { name: "", description: "", price: "", stock: "" };
 
 export function AdminProductsPage() {
+  const { showToast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -32,6 +36,8 @@ export function AdminProductsPage() {
   const [stockValue, setStockValue] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const load = useCallback(() => {
     setIsLoading(true);
@@ -80,8 +86,10 @@ export function AdminProductsPage() {
     try {
       if (editing) {
         await updateProduct(editing.id, payload);
+        showToast("success", "Produk berhasil diperbarui");
       } else {
         await createProduct(payload);
+        showToast("success", "Produk berhasil ditambahkan");
       }
       setFormOpen(false);
       load();
@@ -100,6 +108,7 @@ export function AdminProductsPage() {
 
     try {
       await updateProductStock(stockEditing.id, parseInt(stockValue, 10));
+      showToast("success", "Stok berhasil diperbarui");
       setStockEditing(null);
       load();
     } catch {
@@ -109,14 +118,44 @@ export function AdminProductsPage() {
     }
   }
 
+  async function handleDelete() {
+    if (!deleteConfirm) return;
+    setIsDeleting(true);
+
+    try {
+      await deleteProduct(deleteConfirm.id);
+      showToast("success", "Produk berhasil dihapus");
+      setDeleteConfirm(null);
+      load();
+    } catch {
+      setSaveError("Gagal menghapus produk.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   if (isLoading) return <Spinner />;
   if (error) return <ErrorState message={error} onRetry={load} />;
 
+  const filtered = products.filter((product) =>
+    product.name.toLowerCase().includes(search.toLowerCase()),
+  );
+
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="font-display text-3xl font-bold text-ink">Produk</h1>
-        <Button onClick={openCreate}>+ Produk Baru</Button>
+        <div className="flex items-center gap-3">
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari produk..."
+            className="w-full rounded-lg border border-ink/15 bg-cream px-3.5 py-2.5 text-sm outline-none focus:border-brand sm:w-64"
+            aria-label="Cari produk"
+          />
+          <Button onClick={openCreate}>+ Produk Baru</Button>
+        </div>
       </div>
 
       <div className="mt-6 overflow-x-auto rounded-2xl border border-ink/10 bg-cream">
@@ -130,7 +169,7 @@ export function AdminProductsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-ink/10">
-            {products.map((product) => (
+            {filtered.map((product) => (
               <tr key={product.id}>
                 <td className="px-4 py-3">
                   <p className="font-semibold text-ink">{product.name}</p>
@@ -167,6 +206,16 @@ export function AdminProductsPage() {
                       }}
                     >
                       Stok
+                    </Button>
+                    <Button
+                      variant="danger"
+                      className="!px-3 !py-1.5 text-xs"
+                      onClick={() => {
+                        setDeleteConfirm(product);
+                        setSaveError(null);
+                      }}
+                    >
+                      Hapus
                     </Button>
                   </div>
                 </td>
@@ -242,6 +291,18 @@ export function AdminProductsPage() {
             </div>
           </form>
         </Modal>
+      )}
+
+      {deleteConfirm && (
+        <ConfirmDialog
+          title="Hapus Produk"
+          message={`Apakah Anda yakin ingin menghapus "${deleteConfirm.name}"? Tindakan ini tidak dapat dibatalkan.`}
+          confirmText="Hapus"
+          cancelText="Batal"
+          onConfirm={handleDelete}
+          onCancel={() => setDeleteConfirm(null)}
+          isConfirming={isDeleting}
+        />
       )}
     </div>
   );

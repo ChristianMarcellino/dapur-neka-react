@@ -3,10 +3,12 @@ import { Link, useParams } from "react-router-dom";
 import type { Order } from "../types";
 import { fetchOrder, payRemaining } from "../services/orders";
 import { formatDate, formatRupiah } from "../utils/format";
-import { paySnap } from "../utils/snap";
+import { useToast } from "../contexts/ToastContext";
+import { openInvoiceUrl } from "../utils/snap";
 import { Button, ErrorState, Spinner, StatusBadge } from "../components/ui";
 
 export function OrderDetailPage() {
+  const { showToast } = useToast();
   const { id } = useParams();
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -19,7 +21,7 @@ export function OrderDetailPage() {
     setError(null);
     fetchOrder(Number(id))
       .then(setOrder)
-      .catch(() => setError("Pesanan tidak ditemukan."))
+      .catch(() => setError("Gagal memuat pesanan."))
       .finally(() => setIsLoading(false));
   }, [id]);
 
@@ -27,18 +29,29 @@ export function OrderDetailPage() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (!order) return;
+    const needsRefresh = order.status === "pending" || order.status === "partially_paid";
+    if (!needsRefresh) return;
+
+    const interval = setInterval(() => {
+      fetchOrder(Number(id))
+        .then(setOrder)
+        .catch(() => {});
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [order, id]);
+
   async function handlePayRemaining() {
     if (!order) return;
     setIsPaying(true);
 
     try {
       const response = await payRemaining(order.id);
-      paySnap(response.snap_token, {
-        onSuccess: () => load(),
-        onPending: () => load(),
-        onError: () => load(),
-        onClose: () => load(),
-      });
+      showToast("success", "Pembayaran sedang diproses");
+      openInvoiceUrl(response.invoice_url);
+      load();
     } catch {
       setError("Gagal memulai pembayaran. Silakan coba lagi.");
     } finally {

@@ -32,3 +32,7 @@ export async function updateProductStock(id: number, stock: number): Promise<Pro
   const response = await http.patch<ApiResponse<Product>>(`/admin/products/${id}/stock`, { stock });
   return response.data.data;
 }
+
+export async function deleteProduct(id: number): Promise<void> {
+  await http.delete(`/admin/products/${id}`);
+}

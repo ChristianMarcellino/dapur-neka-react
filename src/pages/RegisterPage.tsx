@@ -3,9 +3,11 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
+import { useToast } from "../contexts/ToastContext";
 import { Button, Input } from "../components/ui";
 
 export function RegisterPage() {
+  const { showToast } = useToast();
   const { register } = useAuth();
   const navigate = useNavigate();
 
@@ -24,7 +26,8 @@ export function RegisterPage() {
     setIsSubmitting(true);
 
     try {
-      await register(name, email, password, passwordConfirmation);
+      const user = await register(name, email, password, passwordConfirmation);
+      showToast("success", `Selamat datang, ${user.name}!`);
       navigate("/menu", { replace: true });
     } catch (err) {
       if (axios.isAxiosError(err) && err.response?.status === 422) {

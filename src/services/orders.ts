@@ -44,3 +44,7 @@ export async function updateOrderStatus(id: number, status: OrderStatus): Promis
   const response = await http.patch<ApiResponse<Order>>(`/admin/orders/${id}`, { status });
   return response.data.data;
 }
+
+export async function deleteOrder(id: number): Promise<void> {
+  await http.delete(`/admin/orders/${id}`);
+}
