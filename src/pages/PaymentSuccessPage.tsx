@@ -12,7 +12,7 @@ export function PaymentSuccessPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadOrder = useCallback(() => {
+  const loadOrder = useCallback(async() => {
     if (!orderId) return;
     fetchOrder(Number(orderId))
       .then(setOrder)
