@@ -47,6 +47,7 @@ export function CheckoutPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const newWindow = window.open('about:blank', '_blank');
     setError(null);
     setIsSubmitting(true);
 
@@ -71,8 +72,9 @@ export function CheckoutPage() {
       const orderId = response.data.id;
       clearCart();
       showToast("success", "Pesanan berhasil dibuat");
-
-      openInvoiceUrl(response.invoice_url);
+      if (newWindow && response.invoice_url) {
+        newWindow.location.href = response.invoice_url;
+      }
       navigate(`/orders/${orderId}`);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {

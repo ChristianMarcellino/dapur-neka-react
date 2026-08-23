@@ -52,7 +52,8 @@ export function OrderDetailPage() {
       showToast("success", "Pembayaran sedang diproses");
       openInvoiceUrl(response.invoice_url);
       load();
-    } catch {
+    } catch (e: any) {
+      console.log(e.message())
       setError("Gagal memulai pembayaran. Silakan coba lagi.");
     } finally {
       setIsPaying(false);
