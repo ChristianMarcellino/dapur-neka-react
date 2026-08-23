@@ -68,6 +68,7 @@ export function CheckoutPage() {
         due_date: paymentType === "partial" ? dueDate : undefined,
         items: items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
       });
+      console.log(response)
 
       const orderId = response.data.id;
       clearCart();
@@ -82,6 +83,7 @@ export function CheckoutPage() {
         setError(data.message ?? "Gagal membuat pesanan. Silakan coba lagi.");
       } else {
         setError("Gagal membuat pesanan. Periksa koneksi Anda.");
+        console.log(err)
       }
     } finally {
       setIsSubmitting(false);
