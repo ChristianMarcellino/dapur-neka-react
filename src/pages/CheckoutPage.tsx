@@ -7,7 +7,6 @@ import { useCart } from "../contexts/CartContext";
 import { useToast } from "../contexts/ToastContext";
 import { createOrder } from "../services/orders";
 import { formatRupiah } from "../utils/format";
-import { openInvoiceUrl } from "../utils/snap";
 import { Button, Input } from "../components/ui";
 
 function minDueDate(): string {
@@ -47,7 +46,6 @@ export function CheckoutPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    const newWindow = window.open('about:blank', '_blank');
     setError(null);
     setIsSubmitting(true);
 
@@ -58,7 +56,9 @@ export function CheckoutPage() {
       setIsSubmitting(false);
       return;
     }
-
+    
+    const newWindow = window.open('about:blank', '_blank');
+    console.log("newWindow:", newWindow);
     try {
       const response = await createOrder({
         customer_name: name,
