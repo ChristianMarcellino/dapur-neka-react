@@ -43,7 +43,7 @@ function AppContent() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="checkout" element={<CheckoutPage />} />
-            <Route path="payment/success" element={<PaymentSuccessPage />} />
+            <Route path="payment/success/:id" element={<PaymentSuccessPage />} />
             <Route path="orders" element={<OrdersPage />} />
             <Route path="orders/:id" element={<OrderDetailPage />} />
           </Route>
