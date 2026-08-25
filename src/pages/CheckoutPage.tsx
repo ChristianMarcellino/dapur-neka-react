@@ -58,7 +58,7 @@ export function CheckoutPage() {
     }
     
     const newWindow = window.open('about:blank', '_blank');
-    console.log("newWindow:", newWindow);
+    
     try {
       const response = await createOrder({
         customer_name: name,

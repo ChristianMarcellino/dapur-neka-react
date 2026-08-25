@@ -46,11 +46,14 @@ export function OrderDetailPage() {
   async function handlePayRemaining() {
     if (!order) return;
     setIsPaying(true);
-
+    const newWindow = window.open('about:blank', '_blank');
     try {
       const response = await payRemaining(order.id);
       showToast("success", "Pembayaran sedang diproses");
-      openInvoiceUrl(response.invoice_url);
+      
+      if (newWindow && response.invoice_url) {
+        newWindow.location.href = response.invoice_url;
+      }
       load();
     } catch (e: any) {
       console.log(e.message())
