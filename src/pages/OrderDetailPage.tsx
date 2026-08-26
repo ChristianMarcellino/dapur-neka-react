@@ -4,7 +4,6 @@ import type { Order } from "../types";
 import { fetchOrder, payRemaining } from "../services/orders";
 import { formatDate, formatRupiah } from "../utils/format";
 import { useToast } from "../contexts/ToastContext";
-import { openInvoiceUrl } from "../utils/snap";
 import { Button, ErrorState, Spinner, StatusBadge } from "../components/ui";
 
 export function OrderDetailPage() {
@@ -56,7 +55,7 @@ export function OrderDetailPage() {
       }
       load();
     } catch (e: any) {
-      console.log(e.message())
+      console.log(e.message)
       setError("Gagal memulai pembayaran. Silakan coba lagi.");
     } finally {
       setIsPaying(false);
