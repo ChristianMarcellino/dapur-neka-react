@@ -12,11 +12,16 @@ export function PaymentSuccessPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadOrder = useCallback(async() => {
+  const loadOrder = useCallback(async () => {
     if (!orderId) return;
-    fetchOrder(Number(orderId))
-      .then(setOrder)
-      .catch(() => setError("Gagal memuat pesanan."));
+
+    try {
+      const data = await fetchOrder(Number(orderId));
+      setOrder(data);
+      setError(null);
+    } catch {
+      setError("Gagal memuat pesanan.");
+    }
   }, [orderId]);
 
   useEffect(() => {
