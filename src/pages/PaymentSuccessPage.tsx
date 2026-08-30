@@ -30,9 +30,14 @@ export function PaymentSuccessPage() {
       setIsLoading(false);
       return;
     }
- 
-    setIsLoading(true);
-    loadOrder().finally(() => setIsLoading(false));
+
+    const loadOrderWithLoading = async () => {
+      setIsLoading(true);
+      await loadOrder();
+      setIsLoading(false);
+    };
+
+    loadOrderWithLoading();
   }, [orderId, loadOrder]);
 
   useEffect(() => {

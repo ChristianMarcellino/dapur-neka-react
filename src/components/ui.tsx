@@ -198,7 +198,7 @@ const TOAST_STYLES: Record<string, string> = {
   info: "bg-brand-light text-brand border-brand/30",
 };
 
-export function ToastContainer({ toasts, onRemove }: { toasts: Array<{ id: string; type: string; message: string }>; onRemove: (id: string) => void }) {
+export function ToastContainer({ toasts, onRemove }: { toasts: Array<{ id: string; type: string; message: string; icon?: React.ReactNode }>; onRemove: (id: string) => void }) {
   return (
     <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
       {toasts.map((toast) => (
@@ -206,11 +206,12 @@ export function ToastContainer({ toasts, onRemove }: { toasts: Array<{ id: strin
           key={toast.id}
           className={`flex items-center gap-3 rounded-lg border px-4 py-3 shadow-lg transition-all ${TOAST_STYLES[toast.type] ?? TOAST_STYLES.info}`}
         >
+          {toast.icon && <span className="flex-shrink-0">{toast.icon}</span>}
           <span className="text-sm font-medium">{toast.message}</span>
           <button
             type="button"
             onClick={() => onRemove(toast.id)}
-            className="text-current opacity-60 hover:opacity-100"
+            className="ml-auto text-current opacity-60 hover:opacity-100"
             aria-label="Tutup"
           >
             <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">

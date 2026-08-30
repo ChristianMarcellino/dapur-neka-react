@@ -8,6 +8,7 @@ interface CartContextValue {
   items: CartItem[];
   totalItems: number;
   totalPrice: number;
+  cartPulse: boolean;
   addItem: (product: Product, quantity?: number) => void;
   updateQuantity: (productId: number, quantity: number) => void;
   removeItem: (productId: number) => void;
@@ -28,6 +29,7 @@ function loadCart(): CartItem[] {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadCart);
+  const [cartPulse, setCartPulse] = useState(false);
 
   useEffect(() => {
     localStorage.setItem(CART_KEY, JSON.stringify(items));
@@ -46,6 +48,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
       return [...current, { product, quantity: Math.min(quantity, product.stock) }];
     });
+    
+    // Trigger cart animation
+    setCartPulse(true);
+    setTimeout(() => setCartPulse(false), 600);
   }, []);
 
   const updateQuantity = useCallback((productId: number, quantity: number) => {
@@ -94,8 +100,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items]);
 
   const value = useMemo(
-    () => ({ items, totalItems, totalPrice, addItem, updateQuantity, removeItem, clearCart, validateAndUpdateItems }),
-    [items, totalItems, totalPrice, addItem, updateQuantity, removeItem, clearCart, validateAndUpdateItems],
+    () => ({ items, totalItems, totalPrice, cartPulse, addItem, updateQuantity, removeItem, clearCart, validateAndUpdateItems }),
+    [items, totalItems, totalPrice, cartPulse, addItem, updateQuantity, removeItem, clearCart, validateAndUpdateItems],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

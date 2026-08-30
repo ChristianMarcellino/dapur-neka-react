@@ -10,8 +10,8 @@ function navClass({ isActive }: { isActive: boolean }): string {
 }
 
 export function MainLayout() {
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
-  const { totalItems } = useCart();
+  const { user, isAuthenticated, isAdmin, logout, isLoggingOut } = useAuth();
+  const { totalItems, cartPulse } = useCart();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -50,7 +50,9 @@ export function MainLayout() {
           <div className="flex items-center gap-3">
             <Link
               to="/cart"
-              className="relative rounded-full p-2 text-ink-soft hover:bg-paper hover:text-brand"
+              className={`relative rounded-full p-2 text-ink-soft hover:bg-paper hover:text-brand transition-transform ${
+                cartPulse ? "animate-bounce" : ""
+              }`}
               aria-label="Keranjang"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-6 w-6">
@@ -71,9 +73,12 @@ export function MainLayout() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-sm font-medium text-ink-soft hover:text-brand"
+                  disabled={isLoggingOut}
+                  className={`text-sm font-medium transition-colors ${
+                    isLoggingOut ? "text-ink-soft/50 cursor-not-allowed" : "text-ink-soft hover:text-brand"
+                  }`}
                 >
-                  Keluar
+                  {isLoggingOut ? "Keluar..." : "Keluar"}
                 </button>
               </div>
             ) : (
@@ -121,9 +126,12 @@ export function MainLayout() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="text-left text-sm font-medium text-ink-soft hover:text-brand"
+                  disabled={isLoggingOut}
+                  className={`text-left text-sm font-medium transition-colors ${
+                    isLoggingOut ? "text-ink-soft/50 cursor-not-allowed" : "text-ink-soft hover:text-brand"
+                  }`}
                 >
-                  Keluar
+                  {isLoggingOut ? "Keluar..." : "Keluar"}
                 </button>
               ) : (
                 <NavLink to="/login" className={navClass}>

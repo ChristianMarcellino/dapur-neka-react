@@ -3,14 +3,12 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import type { Product } from "../types";
 import { fetchProduct } from "../services/products";
 import { formatRupiah } from "../utils/format";
-import { useToast } from "../contexts/ToastContext";
 import { Button, ErrorState, Spinner } from "../components/ui";
 import { QuantitySelector } from "../components/QuantitySelector";
 import { dishEmoji } from "../components/ProductCard";
 import { useCart } from "../contexts/CartContext";
 
 export function ProductDetailPage() {
-  const { showToast } = useToast();
   const { id } = useParams();
   const navigate = useNavigate();
   const { addItem } = useCart();
@@ -21,11 +19,18 @@ export function ProductDetailPage() {
 
   useEffect(() => {
     if (!id) return;
-    setIsLoading(true);
-    fetchProduct(Number(id))
-      .then(setProduct)
-      .catch(() => setError("Menu tidak ditemukan."))
-      .finally(() => setIsLoading(false));
+    const loadProduct = async () => {
+      setIsLoading(true);
+      try {
+        const data = await fetchProduct(Number(id));
+        setProduct(data);
+      } catch {
+        setError("Menu tidak ditemukan.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    loadProduct();
   }, [id]);
 
   if (isLoading) return <Spinner />;
@@ -68,7 +73,6 @@ export function ProductDetailPage() {
               <Button
                 onClick={() => {
                   addItem(product, quantity);
-                  showToast("success", `${product.name} ditambahkan ke keranjang`);
                   navigate("/cart");
                 }}
               >

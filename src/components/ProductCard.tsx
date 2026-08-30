@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import type { Product } from "../types";
 import { formatRupiah } from "../utils/format";
-import { useToast } from "../contexts/ToastContext";
 import { Button } from "./ui";
 
 const DISH_EMOJI = ["🍛", "🍗", "🍚", "🥘", "🍹", "🍜", "🥗", "🍢"];
@@ -16,7 +15,6 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product, onAdd }: ProductCardProps) {
-  const { showToast } = useToast();
   const outOfStock = product.stock <= 0;
 
   return (
@@ -47,7 +45,6 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
           <Button
             onClick={() => {
               onAdd(product);
-              showToast("success", `${product.name} ditambahkan ke keranjang`);
             }}
             disabled={outOfStock}
             className="!px-4 !py-2"

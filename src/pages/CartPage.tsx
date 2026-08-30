@@ -17,11 +17,15 @@ export function CartPage() {
 
   useEffect(() => {
     if (items.length === 0) return;
-    fetchProducts()
-      .then((products) => {
+    const validateCart = async () => {
+      try {
+        const products = await fetchProducts();
         validateAndUpdateItems(products);
-      })
-      .catch(() => {});
+      } catch {
+        // Silent fail on validation
+      }
+    };
+    validateCart();
   }, [items.length, validateAndUpdateItems]);
 
   function handleRemove(productId: number, productName: string) {

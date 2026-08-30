@@ -14,14 +14,18 @@ export function OrderDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [isPaying, setIsPaying] = useState(false);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     if (!id) return;
     setIsLoading(true);
     setError(null);
-    fetchOrder(Number(id))
-      .then(setOrder)
-      .catch(() => setError("Gagal memuat pesanan."))
-      .finally(() => setIsLoading(false));
+    try {
+      const data = await fetchOrder(Number(id));
+      setOrder(data);
+    } catch {
+      setError("Gagal memuat pesanan.");
+    } finally {
+      setIsLoading(false);
+    }
   }, [id]);
 
   useEffect(() => {
@@ -33,10 +37,13 @@ export function OrderDetailPage() {
     const needsRefresh = order.status === "pending" || order.status === "partially_paid";
     if (!needsRefresh) return;
 
-    const interval = setInterval(() => {
-      fetchOrder(Number(id))
-        .then(setOrder)
-        .catch(() => {});
+    const interval = setInterval(async () => {
+      try {
+        const data = await fetchOrder(Number(id));
+        setOrder(data);
+      } catch {
+        // Silent fail on refresh
+      }
     }, 5000);
 
     return () => clearInterval(interval);

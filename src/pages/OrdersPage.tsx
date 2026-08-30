@@ -10,13 +10,17 @@ export function OrdersPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(() => {
+  const load = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    fetchMyOrders()
-      .then(setOrders)
-      .catch(() => setError("Gagal memuat pesanan Anda."))
-      .finally(() => setIsLoading(false));
+    try {
+      const data = await fetchMyOrders();
+      setOrders(data);
+    } catch {
+      setError("Gagal memuat pesanan Anda.");
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {

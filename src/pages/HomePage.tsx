@@ -11,9 +11,15 @@ export function HomePage() {
   const { addItem } = useCart();
 
   useEffect(() => {
-    fetchProducts()
-      .then((products) => setFeatured(products.filter((p) => p.stock > 0).slice(0, 3)))
-      .catch(() => setFeatured([]));
+    const loadFeatured = async () => {
+      try {
+        const products = await fetchProducts();
+        setFeatured(products.filter((p) => p.stock > 0).slice(0, 3));
+      } catch {
+        setFeatured([]);
+      }
+    };
+    loadFeatured();
   }, []);
 
   return (
