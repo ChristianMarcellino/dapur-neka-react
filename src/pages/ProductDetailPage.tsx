@@ -51,9 +51,11 @@ export function ProductDetailPage() {
       </Link>
       <div className="mt-6 grid gap-8 md:grid-cols-2">
         <div className="flex h-72 items-center justify-center rounded-3xl bg-brand-light text-8xl">
-          <span role="img" aria-label={product.name}>
-            {dishEmoji(product.id)}
-          </span>
+          {product.image_url ? (
+            <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
+          ) : (
+            <span role="img">{dishEmoji(product.id)}</span>
+          )}
         </div>
         <div>
           <h1 className="font-display text-3xl font-bold text-ink">{product.name}</h1>

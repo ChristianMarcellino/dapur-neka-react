@@ -31,6 +31,7 @@ export function AdminCreateOrderPage() {
   const [error, setError] = useState<string | null>(null);
   const [orderItems, setOrderItems] = useState<OrderItem[]>([]);
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<"all" | "bakery" | "sarapan" | "frozen_food" | "catering">("all");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -59,7 +60,8 @@ export function AdminCreateOrderPage() {
 
   const filtered = products.filter((product) => {
     const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase());
-    return matchesSearch;
+    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
+    return matchesSearch && matchesCategory;
   });
 
   const totalPrice = orderItems.reduce(
@@ -67,8 +69,13 @@ export function AdminCreateOrderPage() {
     0,
   );
 
-  // DP is 20% for all orders when partial payment is selected
-  const dpPercentage = 0.2;
+  // Check if order has bakery or catering items for DP eligibility
+  const hasDpEligibleItems = orderItems.some(
+    (item) => item.product.category === "bakery" || item.product.category === "catering"
+  );
+
+  // DP is 20% only for bakery and catering items
+  const dpPercentage = hasDpEligibleItems ? 0.2 : 0;
   const payNow = formData.payment_type === "partial" ? totalPrice * dpPercentage : totalPrice;
   const remaining = formData.payment_type === "partial" ? totalPrice - payNow : 0;
 
@@ -177,11 +184,24 @@ export function AdminCreateOrderPage() {
           </section>
 
           <section className="rounded-2xl border border-ink/10 bg-cream p-5">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between flex-wrap gap-4">
               <h2 className="font-display text-lg font-semibold text-ink">Item Pesanan</h2>
-              <Button type="button" variant="secondary" onClick={() => setModalOpen(true)}>
-                + Tambah Produk
-              </Button>
+              <div className="flex items-center gap-3">
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value as any)}
+                  className="rounded-lg border border-ink/15 bg-cream px-3 py-2 text-sm focus:border-brand focus:outline-none"
+                >
+                  <option value="all">Semua Kategori</option>
+                  <option value="bakery">Bakery</option>
+                  <option value="sarapan">Sarapan</option>
+                  <option value="frozen_food">Frozen Food</option>
+                  <option value="catering">Catering</option>
+                </select>
+                <Button type="button" variant="secondary" onClick={() => setModalOpen(true)}>
+                  + Tambah Produk
+                </Button>
+              </div>
             </div>
 
             {orderItems.length === 0 ? (
@@ -291,25 +311,27 @@ export function AdminCreateOrderPage() {
                     </span>
                   </label>
 
-                  <label
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                      formData.payment_type === "partial" ? "border-brand bg-brand-light/50" : "border-ink/15"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="payment_type"
-                      checked={formData.payment_type === "partial"}
-                      onChange={() => setFormData({ ...formData, payment_type: "partial" })}
-                      className="mt-1 accent-brand"
-                    />
-                    <span>
-                      <span className="block text-sm font-semibold text-ink">Bayar DP 20%</span>
-                      <span className="block text-sm text-ink-soft">
-                        Bayar {formatRupiah(totalPrice * 0.2)} sekarang, sisanya sebelum jatuh tempo.
+                  {hasDpEligibleItems && (
+                    <label
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                        formData.payment_type === "partial" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="payment_type"
+                        checked={formData.payment_type === "partial"}
+                        onChange={() => setFormData({ ...formData, payment_type: "partial" })}
+                        className="mt-1 accent-brand"
+                      />
+                      <span>
+                        <span className="block text-sm font-semibold text-ink">Bayar DP 20%</span>
+                        <span className="block text-sm text-ink-soft">
+                          Bayar {formatRupiah(totalPrice * 0.2)} sekarang, sisanya sebelum jatuh tempo.
+                        </span>
                       </span>
-                    </span>
-                  </label>
+                    </label>
+                  )}
 
                   {formData.payment_type === "partial" && (
                     <Input

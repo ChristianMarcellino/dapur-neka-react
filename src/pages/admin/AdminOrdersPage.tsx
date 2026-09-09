@@ -40,12 +40,9 @@ export function AdminOrdersPage() {
 
   return (
     <div>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="font-display text-3xl font-bold text-ink">Pesanan</h1>
         <div className="flex items-center gap-3">
-          <Button onClick={() => window.location.href = "/admin/orders/create"}>
-            + Buat Pesanan
-          </Button>
           <div className="w-full sm:w-56">
             <Select
               label="Filter status"
@@ -59,6 +56,9 @@ export function AdminOrdersPage() {
               ))}
             </Select>
           </div>
+          <Button onClick={() => window.location.href = "/admin/orders/create"}>
+            + Buat Pesanan
+          </Button>
         </div>
       </div>
 

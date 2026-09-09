@@ -30,8 +30,11 @@ export function CheckoutPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // DP is 20% for all orders when partial payment is selected
-  const dpPercentage = 0.2;
+  // Check if cart contains Bakery or Catering items for DP eligibility
+  const hasDpEligibleItems = items.some(item => item.product.category === "bakery" || item.product.category === "catering");
+
+  // DP is 20% only for Bakery/Catering, otherwise it's regular full payment
+  const dpPercentage = hasDpEligibleItems ? 0.2 : 0;
   const payNow = paymentType === "partial" ? totalPrice * dpPercentage : totalPrice;
   const remaining = paymentType === "partial" ? totalPrice - payNow : 0;
 
@@ -78,7 +81,6 @@ export function CheckoutPage() {
       if (paymentMethod === "online" && response.invoice_url) {
         window.open(response.invoice_url, '_blank');
       } else if (paymentMethod === "whatsapp") {
-        // Generate WhatsApp message
         const orderNumber = String(orderId).padStart(6, '0');
         const itemsList = items.map(item => 
           `${item.product.name} x${item.quantity} - ${formatRupiah(parseFloat(item.product.price) * item.quantity)}`
@@ -206,25 +208,27 @@ Mohon diproses ya! Terima kasih. 🙏`;
                     </span>
                   </label>
 
-                  <label
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                      paymentType === "partial" ? "border-brand bg-brand-light/50" : "border-ink/15"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="payment_type"
-                      checked={paymentType === "partial"}
-                      onChange={() => setPaymentType("partial")}
-                      className="mt-1 accent-brand"
-                    />
-                    <span>
-                      <span className="block text-sm font-semibold text-ink">Bayar DP 20%</span>
-                      <span className="block text-sm text-ink-soft">
-                        Bayar {formatRupiah(totalPrice * 0.2)} sekarang, sisanya sebelum jatuh tempo.
+                  {hasDpEligibleItems && (
+                    <label
+                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                        paymentType === "partial" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="payment_type"
+                        checked={paymentType === "partial"}
+                        onChange={() => setPaymentType("partial")}
+                        className="mt-1 accent-brand"
+                      />
+                      <span>
+                        <span className="block text-sm font-semibold text-ink">Bayar DP 20%</span>
+                        <span className="block text-sm text-ink-soft">
+                          Bayar {formatRupiah(totalPrice * 0.2)} sekarang, sisanya sebelum jatuh tempo.
+                        </span>
                       </span>
-                    </span>
-                  </label>
+                    </label>
+                  )}
 
                   {paymentType === "partial" && (
                     <Input
