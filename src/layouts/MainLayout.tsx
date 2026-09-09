@@ -104,21 +104,60 @@ export function MainLayout() {
         </div>
 
         {menuOpen && (
-          <nav className="border-t border-ink/10 bg-cream px-4 py-3 md:hidden">
-            <div className="flex flex-col gap-3" onClick={() => setMenuOpen(false)}>
-              <NavLink to="/menu" className={navClass}>
+          <nav className="border-t border-ink/10 bg-cream px-4 py-4 md:hidden">
+            <div className="flex flex-col gap-2">
+              <NavLink 
+                to="/menu" 
+                className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                  isActive ? "bg-brand-light/50 text-brand" : "text-ink-soft hover:bg-paper hover:text-ink"
+                }`}
+                onClick={() => setMenuOpen(false)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                  <path d="M3 3h2l2.4 12.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.76L20.5 7H6" strokeLinecap="round" strokeLinejoin="round" />
+                  <circle cx="9.5" cy="20" r="1.3" />
+                  <circle cx="17" cy="20" r="1.3" />
+                </svg>
                 Menu
               </NavLink>
-              <NavLink to="/tentang-kami" className={navClass}>
+              <NavLink 
+                to="/tentang-kami" 
+                className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                  isActive ? "bg-brand-light/50 text-brand" : "text-ink-soft hover:bg-paper hover:text-ink"
+                }`}
+                onClick={() => setMenuOpen(false)}
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 16v-4M12 8h.01" strokeLinecap="round" />
+                </svg>
                 Tentang Kami
               </NavLink>
               {isAuthenticated && (
-                <NavLink to="/orders" className={navClass}>
+                <NavLink 
+                  to="/orders" 
+                  className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                    isActive ? "bg-brand-light/50 text-brand" : "text-ink-soft hover:bg-paper hover:text-ink"
+                  }`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                   Pesanan
                 </NavLink>
               )}
               {isAdmin && (
-                <NavLink to="/admin" className={navClass}>
+                <NavLink 
+                  to="/admin" 
+                  className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                    isActive ? "bg-brand-light/50 text-brand" : "text-ink-soft hover:bg-paper hover:text-ink"
+                  }`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                    <path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                   Admin
                 </NavLink>
               )}
@@ -127,14 +166,26 @@ export function MainLayout() {
                   type="button"
                   onClick={handleLogout}
                   disabled={isLoggingOut}
-                  className={`text-left text-sm font-medium transition-colors ${
-                    isLoggingOut ? "text-ink-soft/50 cursor-not-allowed" : "text-ink-soft hover:text-brand"
+                  className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                    isLoggingOut ? "text-ink-soft/50 cursor-not-allowed" : "text-ink-soft hover:bg-paper hover:text-brand"
                   }`}
                 >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                   {isLoggingOut ? "Keluar..." : "Keluar"}
                 </button>
               ) : (
-                <NavLink to="/login" className={navClass}>
+                <NavLink 
+                  to="/login" 
+                  className={({ isActive }) => `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition-colors ${
+                    isActive ? "bg-brand-light/50 text-brand" : "text-ink-soft hover:bg-paper hover:text-ink"
+                  }`}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                   Masuk
                 </NavLink>
               )}

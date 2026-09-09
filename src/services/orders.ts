@@ -6,6 +6,7 @@ export interface CreateOrderPayload {
   customer_email: string;
   customer_phone: string;
   payment_type: "full" | "partial";
+  payment_method: "online" | "whatsapp";
   due_date?: string;
   items: { product_id: number; quantity: number }[];
 }
@@ -47,4 +48,9 @@ export async function updateOrderStatus(id: number, status: OrderStatus): Promis
 
 export async function deleteOrder(id: number): Promise<void> {
   await http.delete(`/admin/orders/${id}`);
+}
+
+export async function adminCreateOrder(payload: CreateOrderPayload): Promise<CreateOrderResponse> {
+  const response = await http.post<CreateOrderResponse>("/admin/orders", payload);
+  return response.data;
 }

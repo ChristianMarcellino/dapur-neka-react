@@ -15,12 +15,15 @@ import { Button, ConfirmDialog, ErrorState, Input, Modal, Spinner } from "../../
 
 interface ProductFormState {
   name: string;
+  category: string;
   description: string;
+  image_url: string;
+  image_file: File | null;
   price: string;
   stock: string;
 }
 
-const EMPTY_FORM: ProductFormState = { name: "", description: "", price: "", stock: "" };
+const EMPTY_FORM: ProductFormState = { name: "", category: "sarapan", description: "", image_url: "", image_file: null, price: "", stock: "" };
 
 export function AdminProductsPage() {
   const { showToast } = useToast();
@@ -63,7 +66,10 @@ export function AdminProductsPage() {
     setEditing(product);
     setForm({
       name: product.name,
+      category: product.category,
       description: product.description ?? "",
+      image_url: product.image_url ?? "",
+      image_file: null,
       price: String(parseFloat(product.price)),
       stock: String(product.stock),
     });
@@ -76,9 +82,23 @@ export function AdminProductsPage() {
     setIsSaving(true);
     setSaveError(null);
 
+    // Handle image upload - for now use URL input, file upload would need backend support
+    let imageUrl = form.image_url || null;
+    
+    if (form.image_file) {
+      // Convert file to base64 for demo purposes (in production, upload to server)
+      const reader = new FileReader();
+      imageUrl = await new Promise<string>((resolve) => {
+        reader.onload = (e) => resolve(e.target?.result as string);
+        reader.readAsDataURL(form.image_file as File);
+      });
+    }
+
     const payload: ProductPayload = {
       name: form.name,
+      category: form.category,
       description: form.description,
+      image_url: imageUrl,
       price: parseFloat(form.price),
       stock: parseInt(form.stock, 10),
     };
@@ -162,7 +182,9 @@ export function AdminProductsPage() {
         <table className="w-full min-w-130 text-left text-sm">
           <thead className="border-b border-ink/10 text-xs text-ink-soft uppercase">
             <tr>
+              <th className="px-4 py-3">Gambar</th>
               <th className="px-4 py-3">Nama</th>
+              <th className="px-4 py-3">Kategori</th>
               <th className="px-4 py-3">Harga</th>
               <th className="px-4 py-3">Stok</th>
               <th className="px-4 py-3 text-right">Aksi</th>
@@ -172,10 +194,24 @@ export function AdminProductsPage() {
             {filtered.map((product) => (
               <tr key={product.id}>
                 <td className="px-4 py-3">
+                  {product.image_url ? (
+                    <img src={product.image_url} alt={product.name} className="h-12 w-12 rounded-lg object-cover" />
+                  ) : (
+                    <div className="h-12 w-12 rounded-lg bg-ink/10 flex items-center justify-center text-ink-soft text-xs">
+                      No Image
+                    </div>
+                  )}
+                </td>
+                <td className="px-4 py-3">
                   <p className="font-semibold text-ink">{product.name}</p>
                   {product.description && (
                     <p className="line-clamp-1 max-w-xs text-xs text-ink-soft">{product.description}</p>
                   )}
+                </td>
+                <td className="px-4 py-3">
+                  <span className="inline-flex items-center rounded-full bg-brand-light/50 px-2.5 py-0.5 text-xs font-medium text-brand capitalize">
+                    {product.category.replace('_', ' ')}
+                  </span>
                 </td>
                 <td className="px-4 py-3 font-medium text-ink">{formatRupiah(product.price)}</td>
                 <td className="px-4 py-3">
@@ -234,11 +270,67 @@ export function AdminProductsPage() {
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
             />
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-ink">Kategori</label>
+              <select
+                value={form.category}
+                onChange={(e) => setForm({ ...form, category: e.target.value })}
+                className="w-full rounded-lg border border-ink/15 bg-cream px-3.5 py-2.5 text-sm outline-none focus:border-brand"
+                required
+              >
+                <option value="bakery">Bakery</option>
+                <option value="sarapan">Sarapan</option>
+                <option value="frozen_food">Frozen Food</option>
+                <option value="catering">Catering</option>
+              </select>
+            </div>
             <Input
               label="Deskripsi"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
             />
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-ink">Gambar Produk</label>
+              <div className="space-y-3">
+                <Input
+                  label="URL Gambar"
+                  value={form.image_url}
+                  onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                  placeholder="https://example.com/image.jpg"
+                />
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-ink-soft">atau</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setForm({ ...form, image_file: file, image_url: file.name });
+                      }
+                    }}
+                    className="text-sm"
+                  />
+                </div>
+                {form.image_url && !form.image_url.startsWith('data:') && (
+                  <img 
+                    src={form.image_url} 
+                    alt="Preview" 
+                    className="h-32 w-32 rounded-lg object-cover border border-ink/10"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = 'none';
+                    }}
+                  />
+                )}
+                {form.image_file && (
+                  <img 
+                    src={URL.createObjectURL(form.image_file)} 
+                    alt="Preview" 
+                    className="h-32 w-32 rounded-lg object-cover border border-ink/10"
+                  />
+                )}
+              </div>
+            </div>
             <Input
               label="Harga (Rp)"
               type="number"

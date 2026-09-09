@@ -13,7 +13,9 @@ export async function fetchProduct(id: number): Promise<Product> {
 
 export interface ProductPayload {
   name: string;
+  category: string;
   description: string;
+  image_url: string | null;
   price: number;
   stock: number;
 }

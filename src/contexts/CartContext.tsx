@@ -9,7 +9,7 @@ interface CartContextValue {
   totalItems: number;
   totalPrice: number;
   cartPulse: boolean;
-  addItem: (product: Product, quantity?: number) => void;
+  addItem: (product: Product, quantity?: number) => { success: boolean; message?: string };
   updateQuantity: (productId: number, quantity: number) => void;
   removeItem: (productId: number) => void;
   clearCart: () => void;
@@ -52,6 +52,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     // Trigger cart animation
     setCartPulse(true);
     setTimeout(() => setCartPulse(false), 600);
+    
+    return { success: true };
   }, []);
 
   const updateQuantity = useCallback((productId: number, quantity: number) => {

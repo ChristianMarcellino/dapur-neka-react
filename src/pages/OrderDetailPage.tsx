@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import type { Order } from "../types";
 import { fetchOrder, payRemaining } from "../services/orders";
 import { formatDate, formatRupiah } from "../utils/format";
+import { generateOrderPDF } from "../utils/pdf";
 import { useToast } from "../contexts/ToastContext";
 import { Button, ErrorState, Spinner, StatusBadge } from "../components/ui";
 
@@ -93,7 +94,16 @@ export function OrderDetailPage() {
           <h1 className="font-display text-3xl font-bold text-ink">Pesanan #{order.id}</h1>
           <p className="mt-1 text-sm text-ink-soft">{formatDate(order.created_at)}</p>
         </div>
-        <StatusBadge status={order.status} />
+        <div className="flex items-center gap-3">
+          <StatusBadge status={order.status} />
+          <Button
+            onClick={() => generateOrderPDF(order)}
+            variant="secondary"
+            className="!px-3 !py-1.5 text-xs"
+          >
+            Download PDF
+          </Button>
+        </div>
       </div>
 
       <section className="mt-6 rounded-2xl border border-ink/10 bg-cream p-5">

@@ -5,10 +5,14 @@ export interface User {
   role: "customer" | "admin";
 }
 
+export type ProductCategory = "bakery" | "sarapan" | "frozen_food" | "catering";
+
 export interface Product {
   id: number;
   name: string;
+  category: ProductCategory;
   description: string | null;
+  image_url: string | null;
   price: string;
   stock: number;
   created_at: string;
@@ -49,6 +53,8 @@ export interface Order {
   customer_phone: string;
   total: string;
   payment_type: "full" | "partial";
+  payment_method: "online" | "whatsapp";
+  category: ProductCategory | null;
   paid_amount: string;
   remaining_amount: string;
   status: OrderStatus;

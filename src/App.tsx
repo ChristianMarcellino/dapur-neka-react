@@ -21,6 +21,7 @@ import { AdminDashboardPage } from "./pages/admin/AdminDashboardPage";
 import { AdminProductsPage } from "./pages/admin/AdminProductsPage";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
 import { AdminOrderDetailPage } from "./pages/admin/AdminOrderDetailPage";
+import { AdminCreateOrderPage } from "./pages/admin/AdminCreateOrderPage";
 import { ToastContainer } from "./components/ui";
 
 function AppContent() {
@@ -56,6 +57,7 @@ function AppContent() {
             <Route index element={<AdminDashboardPage />} />
             <Route path="products" element={<AdminProductsPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="orders/create" element={<AdminCreateOrderPage />} />
             <Route path="orders/:id" element={<AdminOrderDetailPage />} />
           </Route>
         </Route>

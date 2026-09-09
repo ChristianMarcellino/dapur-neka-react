@@ -1,15 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Product } from "../types";
+import type { Product, ProductCategory } from "../types";
 import { fetchProducts } from "../services/products";
 import { ProductCard } from "../components/ProductCard";
 import { EmptyState, ErrorState, Spinner } from "../components/ui";
 import { useCart } from "../contexts/CartContext";
+
+const CATEGORIES: { value: ProductCategory; label: string }[] = [
+  { value: "bakery", label: "Bakery" },
+  { value: "sarapan", label: "Sarapan" },
+  { value: "frozen_food", label: "Frozen Food" },
+  { value: "catering", label: "Catering" },
+];
 
 export function MenuPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<ProductCategory | "all">("all");
   const { addItem } = useCart();
 
   const load = useCallback(() => {
@@ -25,9 +33,11 @@ export function MenuPage() {
     load();
   }, [load]);
 
-  const filtered = products.filter((product) =>
-    product.name.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = products.filter((product) => {
+    const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
@@ -44,6 +54,32 @@ export function MenuPage() {
           className="w-full rounded-lg border border-ink/15 bg-cream px-3.5 py-2.5 text-sm outline-none focus:border-brand sm:w-64"
           aria-label="Cari menu"
         />
+      </div>
+
+      <div className="mb-6 flex flex-wrap gap-2">
+        <button
+          onClick={() => setSelectedCategory("all")}
+          className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+            selectedCategory === "all"
+              ? "bg-brand text-cream"
+              : "bg-cream text-ink-soft hover:bg-paper hover:text-ink"
+          }`}
+        >
+          Semua
+        </button>
+        {CATEGORIES.map((cat) => (
+          <button
+            key={cat.value}
+            onClick={() => setSelectedCategory(cat.value)}
+            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              selectedCategory === cat.value
+                ? "bg-brand text-cream"
+                : "bg-cream text-ink-soft hover:bg-paper hover:text-ink"
+            }`}
+          >
+            {cat.label}
+          </button>
+        ))}
       </div>
 
       {isLoading && <Spinner />}

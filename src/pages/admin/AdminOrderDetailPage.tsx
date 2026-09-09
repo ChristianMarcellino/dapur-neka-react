@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import type { Order, OrderStatus } from "../../types";
 import { deleteOrder, fetchAdminOrder, updateOrderStatus } from "../../services/orders";
 import { formatDate, formatRupiah, orderStatusLabel } from "../../utils/format";
+import { generateOrderPDF } from "../../utils/pdf";
 import { useToast } from "../../contexts/ToastContext";
 import { Button, ConfirmDialog, ErrorState, Select, Spinner, StatusBadge } from "../../components/ui";
 
@@ -88,6 +89,13 @@ export function AdminOrderDetailPage() {
         </div>
         <div className="flex items-center gap-3">
           <StatusBadge status={order.status} />
+          <Button
+            onClick={() => generateOrderPDF(order)}
+            variant="secondary"
+            className="!px-3 !py-1.5 text-xs"
+          >
+            Download PDF
+          </Button>
           <Button variant="danger" onClick={() => setDeleteConfirm(true)}>
             Hapus Pesanan
           </Button>

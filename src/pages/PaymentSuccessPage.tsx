@@ -3,7 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { Order } from "../types";
 import { fetchOrder } from "../services/orders";
 import { formatDate, formatRupiah } from "../utils/format";
-import { ErrorState, Spinner, StatusBadge } from "../components/ui";
+import { generateOrderPDF } from "../utils/pdf";
+import { ErrorState, Spinner, StatusBadge, Button } from "../components/ui";
 
 export function PaymentSuccessPage() {
   const [searchParams] = useSearchParams();
@@ -90,6 +91,15 @@ export function PaymentSuccessPage() {
           >
             Lihat Pesanan
           </Link>
+        )}
+        {order && (
+          <Button
+            onClick={() => generateOrderPDF(order)}
+            variant="secondary"
+            className="rounded-lg px-6 py-2.5 text-sm font-semibold"
+          >
+            Download Invoice PDF
+          </Button>
         )}
         <Link
           to="/menu"

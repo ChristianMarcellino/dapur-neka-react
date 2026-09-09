@@ -25,11 +25,14 @@ export function CheckoutPage() {
   const [email, setEmail] = useState(user?.email ?? "");
   const [phone, setPhone] = useState("");
   const [paymentType, setPaymentType] = useState<"full" | "partial">("full");
+  const [paymentMethod, setPaymentMethod] = useState<"online" | "whatsapp">("online");
   const [dueDate, setDueDate] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const payNow = paymentType === "partial" ? totalPrice / 2 : totalPrice;
+  // DP is 20% for all orders when partial payment is selected
+  const dpPercentage = 0.2;
+  const payNow = paymentType === "partial" ? totalPrice * dpPercentage : totalPrice;
   const remaining = paymentType === "partial" ? totalPrice - payNow : 0;
 
   if (items.length === 0) {
@@ -57,25 +60,51 @@ export function CheckoutPage() {
       return;
     }
     
-    const newWindow = window.open('about:blank', '_blank');
-    
     try {
       const response = await createOrder({
         customer_name: name,
         customer_email: email,
         customer_phone: phone,
         payment_type: paymentType,
+        payment_method: paymentMethod,
         due_date: paymentType === "partial" ? dueDate : undefined,
         items: items.map((item) => ({ product_id: item.product.id, quantity: item.quantity })),
       });
-      console.log(response)
 
       const orderId = response.data.id;
       clearCart();
       showToast("success", "Pesanan berhasil dibuat");
-      if (newWindow && response.invoice_url) {
-        newWindow.location.href = response.invoice_url;
+      
+      if (paymentMethod === "online" && response.invoice_url) {
+        window.open(response.invoice_url, '_blank');
+      } else if (paymentMethod === "whatsapp") {
+        // Generate WhatsApp message
+        const orderNumber = String(orderId).padStart(6, '0');
+        const itemsList = items.map(item => 
+          `${item.product.name} x${item.quantity} - ${formatRupiah(parseFloat(item.product.price) * item.quantity)}`
+        ).join('\n');
+        
+        const message = `Halo Dapur Neka! 🍽️
+
+Saya ingin memesan:
+No. Pesanan: ${orderNumber}
+Nama: ${name}
+Email: ${email}
+No. HP: ${phone}
+
+Items:
+${itemsList}
+
+Total: ${formatRupiah(totalPrice)}
+Metode Pembayaran: ${paymentType === 'partial' ? 'DP 20%' : 'Lunas'}
+${paymentType === 'partial' ? `Bayar Sekarang: ${formatRupiah(payNow)}\nSisa: ${formatRupiah(remaining)}` : ''}
+
+Mohon diproses ya! Terima kasih. 🙏`;
+        
+        const whatsappUrl = `https://wa.me/6282185064287?text=${encodeURIComponent(message)}`;
+        window.open(whatsappUrl, '_blank');
       }
+      
       navigate(`/orders/${orderId}`);
     } catch (err) {
       if (axios.isAxiosError(err) && err.response) {
@@ -117,53 +146,103 @@ export function CheckoutPage() {
             <div className="space-y-3">
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                  paymentType === "full" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                  paymentMethod === "online" ? "border-brand bg-brand-light/50" : "border-ink/15"
                 }`}
               >
                 <input
                   type="radio"
-                  name="payment_type"
-                  checked={paymentType === "full"}
-                  onChange={() => setPaymentType("full")}
+                  name="payment_method"
+                  checked={paymentMethod === "online"}
+                  onChange={() => setPaymentMethod("online")}
                   className="mt-1 accent-brand"
                 />
                 <span>
-                  <span className="block text-sm font-semibold text-ink">Bayar Penuh</span>
+                  <span className="block text-sm font-semibold text-ink">Pembayaran Online</span>
                   <span className="block text-sm text-ink-soft">
-                    Bayar {formatRupiah(totalPrice)} sekarang, selesai.
+                    Bayar melalui gateway pembayaran Xendit
                   </span>
                 </span>
               </label>
 
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                  paymentType === "partial" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                  paymentMethod === "whatsapp" ? "border-brand bg-brand-light/50" : "border-ink/15"
                 }`}
               >
                 <input
                   type="radio"
-                  name="payment_type"
-                  checked={paymentType === "partial"}
-                  onChange={() => setPaymentType("partial")}
+                  name="payment_method"
+                  checked={paymentMethod === "whatsapp"}
+                  onChange={() => setPaymentMethod("whatsapp")}
                   className="mt-1 accent-brand"
                 />
                 <span>
-                  <span className="block text-sm font-semibold text-ink">Bayar 50% Dulu</span>
+                  <span className="block text-sm font-semibold text-ink">WhatsApp</span>
                   <span className="block text-sm text-ink-soft">
-                    Bayar {formatRupiah(totalPrice / 2)} sekarang, sisanya sebelum jatuh tempo.
+                    Kirim pesanan via WhatsApp ke admin
                   </span>
                 </span>
               </label>
 
-              {paymentType === "partial" && (
-                <Input
-                  label="Tanggal Jatuh Tempo Pelunasan"
-                  type="date"
-                  value={dueDate}
-                  min={minDueDate()}
-                  onChange={(e) => setDueDate(e.target.value)}
-                  required
-                />
+              {paymentMethod === "online" && (
+                <>
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                      paymentType === "full" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment_type"
+                      checked={paymentType === "full"}
+                      onChange={() => setPaymentType("full")}
+                      className="mt-1 accent-brand"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">Bayar Penuh</span>
+                      <span className="block text-sm text-ink-soft">
+                        Bayar {formatRupiah(totalPrice)} sekarang, selesai.
+                      </span>
+                    </span>
+                  </label>
+
+                  <label
+                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                      paymentType === "partial" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="payment_type"
+                      checked={paymentType === "partial"}
+                      onChange={() => setPaymentType("partial")}
+                      className="mt-1 accent-brand"
+                    />
+                    <span>
+                      <span className="block text-sm font-semibold text-ink">Bayar DP 20%</span>
+                      <span className="block text-sm text-ink-soft">
+                        Bayar {formatRupiah(totalPrice * 0.2)} sekarang, sisanya sebelum jatuh tempo.
+                      </span>
+                    </span>
+                  </label>
+
+                  {paymentType === "partial" && (
+                    <Input
+                      label="Tanggal Jatuh Tempo Pelunasan"
+                      type="date"
+                      value={dueDate}
+                      min={minDueDate()}
+                      onChange={(e) => setDueDate(e.target.value)}
+                      required
+                    />
+                  )}
+                </>
+              )}
+
+              {paymentMethod === "whatsapp" && (
+                <div className="rounded-lg bg-brand-light/30 border border-brand/20 p-3 text-sm text-ink-soft">
+                  <p>Pesanan Anda akan dikirim via WhatsApp dengan detail lengkap. Admin akan memproses pesanan setelah menerima pesanan Anda.</p>
+                </div>
               )}
             </div>
           </section>
@@ -189,15 +268,19 @@ export function CheckoutPage() {
                 <span className="text-ink-soft">Total Pesanan</span>
                 <span className="font-semibold text-ink">{formatRupiah(totalPrice)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-ink-soft">Bayar Sekarang</span>
-                <span className="font-bold text-brand">{formatRupiah(payNow)}</span>
-              </div>
-              {remaining > 0 && (
-                <div className="flex justify-between">
-                  <span className="text-ink-soft">Sisa Pembayaran</span>
-                  <span className="font-medium text-ink">{formatRupiah(remaining)}</span>
-                </div>
+              {paymentMethod === "online" && (
+                <>
+                  <div className="flex justify-between">
+                    <span className="text-ink-soft">Bayar Sekarang</span>
+                    <span className="font-bold text-brand">{formatRupiah(payNow)}</span>
+                  </div>
+                  {remaining > 0 && (
+                    <div className="flex justify-between">
+                      <span className="text-ink-soft">Sisa Pembayaran</span>
+                      <span className="font-medium text-ink">{formatRupiah(remaining)}</span>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 
@@ -206,10 +289,10 @@ export function CheckoutPage() {
             )}
 
             <Button type="submit" disabled={isSubmitting} className="mt-5 w-full">
-              {isSubmitting ? "Memproses..." : `Bayar ${formatRupiah(payNow)}`}
+              {isSubmitting ? "Memproses..." : paymentMethod === "whatsapp" ? "Kirim via WhatsApp" : `Bayar ${formatRupiah(payNow)}`}
             </Button>
             <p className="mt-3 text-center text-xs text-ink-soft">
-              Stok baru dipotong setelah pembayaran berhasil diverifikasi.
+              {paymentMethod === "online" ? "Stok baru dipotong setelah pembayaran berhasil diverifikasi." : "Admin akan memproses pesanan setelah menerima pesan WhatsApp Anda."}
             </p>
           </div>
         </aside>

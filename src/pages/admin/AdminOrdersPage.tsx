@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { Order, OrderStatus } from "../../types";
 import { fetchAdminOrders } from "../../services/orders";
 import { formatDate, formatRupiah } from "../../utils/format";
-import { EmptyState, ErrorState, Select, Spinner, StatusBadge } from "../../components/ui";
+import { Button, EmptyState, ErrorState, Select, Spinner, StatusBadge } from "../../components/ui";
 
 const STATUS_FILTERS: { value: OrderStatus | "all"; label: string }[] = [
   { value: "all", label: "Semua Status" },
@@ -42,18 +42,23 @@ export function AdminOrdersPage() {
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <h1 className="font-display text-3xl font-bold text-ink">Pesanan</h1>
-        <div className="w-full sm:w-56">
-          <Select
-            label="Filter status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as OrderStatus | "all")}
-          >
-            {STATUS_FILTERS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </Select>
+        <div className="flex items-center gap-3">
+          <Button onClick={() => window.location.href = "/admin/orders/create"}>
+            + Buat Pesanan
+          </Button>
+          <div className="w-full sm:w-56">
+            <Select
+              label="Filter status"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as OrderStatus | "all")}
+            >
+              {STATUS_FILTERS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
       </div>
 
