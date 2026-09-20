@@ -82,11 +82,9 @@ export function AdminProductsPage() {
     setIsSaving(true);
     setSaveError(null);
 
-    // Handle image upload - for now use URL input, file upload would need backend support
     let imageUrl = form.image_url || null;
     
     if (form.image_file) {
-      // Convert file to base64 for demo purposes (in production, upload to server)
       const reader = new FileReader();
       imageUrl = await new Promise<string>((resolve) => {
         reader.onload = (e) => resolve(e.target?.result as string);
@@ -309,7 +307,27 @@ export function AdminProductsPage() {
                         setForm({ ...form, image_file: file, image_url: file.name });
                       }
                     }}
-                    className="text-sm"
+                    className="
+                      block w-full text-sm text-gray-500
+                      border border-gray-200 rounded-xl
+                      bg-gray-50
+                      cursor-pointer
+                      transition-colors
+                      hover:bg-gray-100
+                      focus:outline-none focus:ring-2 focus:ring-orange-500/30
+                      focus:border-orange-500
+                      file:mr-4
+                      file:py-3
+                      file:px-5
+                      file:border-0
+                      file:border-r
+                      file:border-gray-200
+                      file:bg-white
+                      file:text-sm
+                      file:font-semibold
+                      file:text-gray-700
+                      hover:file:bg-gray-50
+                    "
                   />
                 </div>
                 {form.image_url && !form.image_url.startsWith('data:') && (

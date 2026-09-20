@@ -56,7 +56,7 @@ export function AdminOrdersPage() {
               ))}
             </Select>
           </div>
-          <Button onClick={() => window.location.href = "/admin/orders/create"}>
+          <Button className="mt-4.5" onClick={() => window.location.href = "/admin/orders/create"}>
             + Buat Pesanan
           </Button>
         </div>

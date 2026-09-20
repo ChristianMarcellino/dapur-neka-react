@@ -98,8 +98,6 @@ Items:
 ${itemsList}
 
 Total: ${formatRupiah(totalPrice)}
-Metode Pembayaran: ${paymentType === 'partial' ? 'DP 20%' : 'Lunas'}
-${paymentType === 'partial' ? `Bayar Sekarang: ${formatRupiah(payNow)}\nSisa: ${formatRupiah(remaining)}` : ''}
 
 Mohon diproses ya! Terima kasih. 🙏`;
         
@@ -161,7 +159,7 @@ Mohon diproses ya! Terima kasih. 🙏`;
                 <span>
                   <span className="block text-sm font-semibold text-ink">Pembayaran Online</span>
                   <span className="block text-sm text-ink-soft">
-                    Bayar melalui gateway pembayaran Xendit
+                    Bayar secara online
                   </span>
                 </span>
               </label>
