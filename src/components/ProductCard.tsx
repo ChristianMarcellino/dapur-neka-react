@@ -44,11 +44,10 @@ export function ProductCard({ product, onAdd }: ProductCardProps) {
           <Link to={`/menu/${product.id}`} className="font-display text-lg font-semibold text-ink hover:text-brand">
             {product.name}
           </Link>
-          {outOfStock && (
+          
             <span className="shrink-0 rounded-full bg-ink/10 px-2.5 py-1 text-xs font-semibold text-ink-soft">
-              Habis
+              {product.stock <= 0 ? "Habis" : product.stock + " tersisa"}
             </span>
-          )}
         </div>
         {product.description && (
           <p className="line-clamp-2 text-sm text-ink-soft">{product.description}</p>
