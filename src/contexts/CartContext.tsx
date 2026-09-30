@@ -36,11 +36,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items]);
 
   const addItem = useCallback((product: Product, quantity = 1) => {
+    if (quantity > product.stock) {
+      return { success: false, message: `Stok tidak mencukupi. Maksimal ${product.stock} item.` };
+    }
+
     setItems((current) => {
       const existing = current.find((item) => item.product.id === product.id);
 
       if (existing) {
         const nextQuantity = Math.min(existing.quantity + quantity, product.stock);
+        if (existing.quantity + quantity > product.stock) {
+          return current;
+        }
         return current.map((item) =>
           item.product.id === product.id ? { ...item, product, quantity: nextQuantity } : item,
         );
