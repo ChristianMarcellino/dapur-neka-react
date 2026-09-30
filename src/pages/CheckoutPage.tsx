@@ -8,6 +8,7 @@ import { useToast } from "../contexts/ToastContext";
 import { createOrder } from "../services/orders";
 import { formatRupiah } from "../utils/format";
 import { Button, Input } from "../components/ui";
+import { clearProductsCache } from "./MenuPage";
 
 function minDueDate(): string {
   const date = new Date();
@@ -76,6 +77,7 @@ export function CheckoutPage() {
 
       const orderId = response.data.id;
       clearCart();
+      clearProductsCache();
       showToast("success", "Pesanan berhasil dibuat");
       
       if (paymentMethod === "online" && response.invoice_url) {

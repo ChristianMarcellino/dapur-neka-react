@@ -14,6 +14,49 @@ const CATEGORIES: { value: ProductCategory; label: string }[] = [
   { value: "catering", label: "Catering" },
 ];
 
+const CACHE_KEY = "dn_products_cache";
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
+
+function getCachedProducts(): Product[] | null {
+  try {
+    const cached = sessionStorage.getItem(CACHE_KEY);
+    if (!cached) return null;
+    
+    const { data, timestamp } = JSON.parse(cached);
+    const now = Date.now();
+    
+    if (now - timestamp > CACHE_DURATION) {
+      sessionStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+    
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedProducts(products: Product[]): void {
+  try {
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+      data: products,
+      timestamp: Date.now(),
+    }));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function clearProductsCache(): void {
+  try {
+    sessionStorage.removeItem(CACHE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export { clearProductsCache };
+
 export function MenuPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -22,11 +65,25 @@ export function MenuPage() {
   const [selectedCategory, setSelectedCategory] = useState<ProductCategory | "all">("all");
   const { items, totalItems, totalPrice, addItem } = useCart();
 
-  const load = useCallback(() => {
+  const load = useCallback((forceRefresh = false) => {
+    // Try to load from cache first (unless force refresh)
+    if (!forceRefresh) {
+      const cached = getCachedProducts();
+      if (cached) {
+        setProducts(cached);
+        setIsLoading(false);
+        return;
+      }
+    }
+
+    // If no cache or force refresh, fetch from API
     setIsLoading(true);
     setError(null);
     fetchProducts()
-      .then(setProducts)
+      .then((data) => {
+        setProducts(data);
+        setCachedProducts(data);
+      })
       .catch(() => setError("Gagal memuat menu. Periksa koneksi Anda."))
       .finally(() => setIsLoading(false));
   }, []);
@@ -57,14 +114,29 @@ export function MenuPage() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">Menu Kami</h1>
           <p className="mt-1 text-xs sm:text-sm text-ink-soft">Pilih hidangan favorit Anda hari ini.</p>
         </div>
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Cari menu..."
-          className="w-full rounded-lg border border-ink/15 bg-cream px-3.5 py-2.5 text-sm outline-none focus:border-brand sm:w-64"
-          aria-label="Cari menu"
-        />
+        <div className="flex gap-2">
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Cari menu..."
+            className="w-full rounded-lg border border-ink/15 bg-cream px-3.5 py-2.5 text-sm outline-none focus:border-brand sm:w-48"
+            aria-label="Cari menu"
+          />
+          <button
+            onClick={() => load(true)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/15 bg-cream text-ink hover:bg-brand hover:text-cream hover:border-brand transition-all"
+            aria-label="Refresh menu"
+            title="Refresh menu"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+              <path d="M3 3v5h5"/>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+              <path d="M16 21h5v-5"/>
+            </svg>
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 sm:mb-6 flex flex-wrap gap-2">
@@ -94,7 +166,7 @@ export function MenuPage() {
       </div>
 
       {isLoading && <Spinner />}
-      {error && <ErrorState message={error} onRetry={load} />}
+      {error && <ErrorState message={error} onRetry={() => load(true)} />}
       {!isLoading && !error && filtered.length === 0 && (
         <EmptyState
           title="Menu tidak ditemukan"

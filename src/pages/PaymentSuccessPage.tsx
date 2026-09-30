@@ -5,6 +5,7 @@ import { fetchOrder } from "../services/orders";
 import { formatDate, formatRupiah } from "../utils/format";
 import { generateOrderPDF } from "../utils/pdf";
 import { ErrorState, Spinner, StatusBadge, Button } from "../components/ui";
+import { clearProductsCache } from "./MenuPage";
 
 export function PaymentSuccessPage() {
   const [searchParams] = useSearchParams();
@@ -44,7 +45,11 @@ export function PaymentSuccessPage() {
   useEffect(() => {
     if (!order) return;
     const needsRefresh = order.status === "pending" || order.status === "partially_paid";
-    if (!needsRefresh) return;
+    if (!needsRefresh) {
+      // Clear cache when payment is successful
+      clearProductsCache();
+      return;
+    }
 
     const interval = setInterval(() => {
       loadOrder();
