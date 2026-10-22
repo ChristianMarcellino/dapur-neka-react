@@ -95,6 +95,25 @@ export function MenuPage() {
     if (a.stock > 0 && b.stock <= 0) return -1;
     if (a.stock <= 0 && b.stock > 0) return 1;
     return 0;
+  });
+
+  const groupedByCategory = CATEGORIES.reduce((acc, cat) => {
+    const categoryProducts = filteredBySearch.filter(p => p.category === cat.value);
+    if (categoryProducts.length > 0) {
+      acc[cat.value] = categoryProducts;
+    }
+    return acc;
+  }, {} as Record<ProductCategory, Product[]>);
+
+  function handleScroll(e: React.MouseEvent<HTMLAnchorElement>, category: ProductCategory) {
+    e.preventDefault();
+    const element = document.getElementById(`category-${category}`);
+    if (element) {
+      const y = element.getBoundingClientRect().top + window.pageYOffset - 100;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  }
+
   function handleAddToCart(product: Product, quantity: number) {
     return addItem(product, quantity);
   }
@@ -118,25 +137,6 @@ export function MenuPage() {
           <button
             onClick={() => load(true)}
             className="flex h-10 w-10 items-center justify-center rounded-lg border border-ink/15 bg-cream text-ink hover:bg-brand hover:text-cream hover:border-brand transition-all"
-
-  });
-
-  const groupedByCategory = CATEGORIES.reduce((acc, cat) => {
-    const categoryProducts = filteredBySearch.filter(p => p.category === cat.value);
-    if (categoryProducts.length > 0) {
-      acc[cat.value] = categoryProducts;
-    }
-    return acc;
-  }, {} as Record<ProductCategory, Product[]>);
-
-  function handleScroll(e: React.MouseEvent<HTMLAnchorElement>, category: ProductCategory) {
-    e.preventDefault();
-    const element = document.getElementById(`category-${category}`);
-    if (element) {
-      const y = element.getBoundingClientRect().top + window.pageYOffset - 100;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  }
             aria-label="Refresh menu"
             title="Refresh menu"
           >
