@@ -15,7 +15,7 @@ const CATEGORIES: { value: ProductCategory; label: string }[] = [
 ];
 
 const CACHE_KEY = "dn_products_cache";
-const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes in milliseconds
+const CACHE_DURATION = 5 * 60 * 1000;
 
 function getCachedProducts(): Product[] | null {
   try {
@@ -62,11 +62,9 @@ export function MenuPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<ProductCategory | "all">("all");
   const { items, totalItems, totalPrice, addItem } = useCart();
 
   const load = useCallback((forceRefresh = false) => {
-    // Try to load from cache first (unless force refresh)
     if (!forceRefresh) {
       const cached = getCachedProducts();
       if (cached) {
@@ -76,7 +74,6 @@ export function MenuPage() {
       }
     }
 
-    // If no cache or force refresh, fetch from API
     setIsLoading(true);
     setError(null);
     fetchProducts()
@@ -92,16 +89,30 @@ export function MenuPage() {
     load();
   }, [load]);
 
-  const filtered = products.filter((product) => {
-    const matchesSearch = product.name.toLowerCase().includes(search.toLowerCase());
-    const matchesCategory = selectedCategory === "all" || product.category === selectedCategory;
-    return matchesSearch && matchesCategory;
+  const filteredBySearch = products.filter((product) => {
+    return product.name.toLowerCase().includes(search.toLowerCase());
   }).sort((a, b) => {
-    // Sort by stock availability: available first, then out of stock
     if (a.stock > 0 && b.stock <= 0) return -1;
     if (a.stock <= 0 && b.stock > 0) return 1;
     return 0;
   });
+
+  const groupedByCategory = CATEGORIES.reduce((acc, cat) => {
+    const categoryProducts = filteredBySearch.filter(p => p.category === cat.value);
+    if (categoryProducts.length > 0) {
+      acc[cat.value] = categoryProducts;
+    }
+    return acc;
+  }, {} as Record<ProductCategory, Product[]>);
+
+  function handleScroll(e: React.MouseEvent<HTMLAnchorElement>, category: ProductCategory) {
+    e.preventDefault();
+    const element = document.getElementById(`category-${category}`);
+    if (element) {
+      const y = element.getBoundingClientRect().top + window.pageYOffset - 100;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  }
 
   function handleAddToCart(product: Product, quantity: number) {
     return addItem(product, quantity);
@@ -139,46 +150,45 @@ export function MenuPage() {
         </div>
       </div>
 
-      <div className="mb-4 sm:mb-6 flex flex-wrap gap-2">
-        <button
-          onClick={() => setSelectedCategory("all")}
-          className={`rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors ${
-            selectedCategory === "all"
-              ? "bg-brand text-cream"
-              : "bg-cream text-ink-soft hover:bg-paper hover:text-ink"
-          }`}
-        >
-          Semua
-        </button>
-        {CATEGORIES.map((cat) => (
-          <button
-            key={cat.value}
-            onClick={() => setSelectedCategory(cat.value)}
-            className={`rounded-full px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors ${
-              selectedCategory === cat.value
-                ? "bg-brand text-cream"
-                : "bg-cream text-ink-soft hover:bg-paper hover:text-ink"
-            }`}
-          >
-            {cat.label}
-          </button>
-        ))}
+      <div className="mb-4 sm:mb-6 overflow-x-auto pb-2">
+        <div className="flex gap-2 sticky top-0 z-10">
+          {CATEGORIES.map((cat) => (
+            <a
+              key={cat.value}
+              href={`#category-${cat.value}`}
+              onClick={(e) => handleScroll(e, cat.value)}
+              className="shrink-0 rounded-full px-4 sm:px-5 py-2 text-xs sm:text-sm font-medium transition-all duration-300 bg-cream text-ink-soft hover:bg-brand hover:text-cream border border-ink/15 hover:border-brand shadow-sm hover:shadow-md"
+            >
+              {cat.label}
+            </a>
+          ))}
+        </div>
       </div>
 
       {isLoading && <Spinner />}
       {error && <ErrorState message={error} onRetry={() => load(true)} />}
-      {!isLoading && !error && filtered.length === 0 && (
+      {!isLoading && !error && filteredBySearch.length === 0 && (
         <EmptyState
           title="Menu tidak ditemukan"
           description="Coba kata kunci lain atau lihat kembali nanti — menu kami diperbarui setiap hari."
         />
       )}
 
-      <div className="grid gap-3 sm:gap-4 grid-cols-1">
-        {filtered.map((product) => (
-          <ProductCard key={product.id} product={product} onAdd={handleAddToCart} />
-        ))}
-      </div>
+      {!isLoading && !error && CATEGORIES.map((cat) => {
+        const categoryProducts = groupedByCategory[cat.value];
+        if (!categoryProducts || categoryProducts.length === 0) return null;
+
+        return (
+          <section key={cat.value} id={`category-${cat.value}`} className="mb-8 sm:mb-12 scroll-mt-24">
+            <h2 className="mb-4 sm:mb-6 font-display text-xl sm:text-2xl font-bold text-ink">{cat.label}</h2>
+            <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+              {categoryProducts.map((product) => (
+                <ProductCard key={product.id} product={product} onAdd={handleAddToCart} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
 
       {totalItems > 0 && (
         <Link
