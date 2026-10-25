@@ -3,7 +3,7 @@ import axios from "axios";
 export const TOKEN_KEY = "dn_token";
 
 const http = axios.create({
-  baseURL: "https://dapur-neka.vercel.app/apis",
+  baseURL: "https://katalog-dapur-neka-zzs1.vercel.app/apis",
   headers: {
     Accept: "application/json",
   },

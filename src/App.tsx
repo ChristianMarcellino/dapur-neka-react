@@ -22,6 +22,7 @@ import { AdminProductsPage } from "./pages/admin/AdminProductsPage";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
 import { AdminOrderDetailPage } from "./pages/admin/AdminOrderDetailPage";
 import { AdminCreateOrderPage } from "./pages/admin/AdminCreateOrderPage";
+import { WhatsappOrderReviewPage } from "./pages/WhatsappOrderReviewPage";
 import { ToastContainer } from "./components/ui";
 
 function AppContent() {
@@ -47,6 +48,10 @@ function AppContent() {
             <Route path="payment/success" element={<PaymentSuccessPage />} />
             <Route path="orders" element={<OrdersPage />} />
             <Route path="orders/:id" element={<OrderDetailPage />} />
+          </Route>
+
+          <Route element={<AdminRoute />}>
+            <Route path="whatsapp-orders/:token" element={<WhatsappOrderReviewPage />} />
           </Route>
 
           <Route path="*" element={<NotFoundPage />} />

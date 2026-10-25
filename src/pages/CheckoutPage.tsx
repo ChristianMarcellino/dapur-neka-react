@@ -7,6 +7,7 @@ import { useToast } from "../contexts/ToastContext";
 import { formatRupiah } from "../utils/format";
 import { Button, Input } from "../components/ui";
 import { clearProductsCache } from "./MenuPage";
+import { whatsappCheckoutsService } from "../services/whatsappCheckouts";
 
 export function CheckoutPage() {
   const { showToast } = useToast();
@@ -30,15 +31,28 @@ export function CheckoutPage() {
     );
   }
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setIsSubmitting(true);
 
-    const itemsList = items.map(item => 
-      `${item.product.name} x${item.quantity} - ${formatRupiah(parseFloat(item.product.price) * item.quantity)}`
-    ).join('\n');
-    
-    const message = `Halo Dapur Neka! 🍽️
+    try {
+      const itemsList = items.map(item => 
+        `${item.product.name} x${item.quantity} - ${formatRupiah(parseFloat(item.product.price) * item.quantity)}`
+      ).join('\n');
+
+      const draftRequest = {
+        customer_name: name,
+        customer_email: email,
+        customer_phone: phone,
+        items: items.map(item => ({
+          product_id: item.product.id,
+          quantity: item.quantity,
+        })),
+      };
+
+      const draftResponse = await whatsappCheckoutsService.createDraft(draftRequest);
+
+      const message = `Halo Dapur Neka! 🍽️
 
 Saya ingin memesan:
 Nama: ${name}
@@ -50,16 +64,23 @@ ${itemsList}
 
 Total: ${formatRupiah(totalPrice)}
 
+ID Pesanan: ${draftResponse.token}
+Review pesanan: ${draftResponse.review_url}
+
 Mohon diproses ya! Terima kasih. 🙏`;
-    
-    const whatsappUrl = `https://wa.me/6282185064287?text=${encodeURIComponent(message)}`;
-    
-    clearCart();
-    clearProductsCache();
-    showToast("success", "Pesanan dikirim via WhatsApp");
-    
-    setIsSubmitting(false);
-    window.location.href = whatsappUrl;
+
+      const whatsappUrl = `https://wa.me/6282185064287?text=${encodeURIComponent(message)}`;
+
+      clearCart();
+      clearProductsCache();
+      showToast("success", "Pesanan dikirim via WhatsApp");
+
+      setIsSubmitting(false);
+      window.location.href = whatsappUrl;
+    } catch (error) {
+      setIsSubmitting(false);
+      showToast("error", "Gagal membuat pesanan. Silakan coba lagi.");
+    }
   }
 
   return (
@@ -87,8 +108,8 @@ Mohon diproses ya! Terima kasih. 🙏`;
           <section className="rounded-2xl border border-ink/10 bg-cream p-5">
             <h2 className="mb-4 font-display text-lg font-semibold text-ink">Metode Pemesanan</h2>
             <div className="rounded-lg bg-brand-light/30 border border-brand/20 p-4 text-sm text-ink-soft">
-              <p className="mb-2">Pesanan Anda akan dikirim via WhatsApp ke admin. Admin akan memproses pesanan setelah menerima pesanan Anda.</p>
-              <p className="font-medium text-ink">Silakan siapkan metode pembayaran yang disepakati dengan admin.</p>
+              <p className="mb-2">Pesanan Anda akan dikirim via WhatsApp ke admin dengan link review untuk admin menyetujui pesanan.</p>
+              <p className="font-medium text-ink">Admin akan memproses pesanan setelah menyetujui melalui link review.</p>
             </div>
           </section>
         </div>
@@ -116,10 +137,10 @@ Mohon diproses ya! Terima kasih. 🙏`;
             </div>
 
             <Button type="submit" disabled={isSubmitting} className="mt-5 w-full">
-              {isSubmitting ? "Memproses..." : "Kirim via WhatsApp"}
+              {isSubmitting ? "Memproses..." : "Lanjut ke WhatsApp"}
             </Button>
             <p className="mt-3 text-center text-xs text-ink-soft">
-              Admin akan memproses pesanan setelah menerima pesan WhatsApp Anda.
+              Admin akan meninjau dan menyetujui pesanan Anda melalui link review.
             </p>
           </div>
         </aside>
