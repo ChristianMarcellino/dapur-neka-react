@@ -180,7 +180,7 @@ export function WhatsappOrderReviewPage() {
               </div>
               <div>
                 <span className="text-ink-soft">ID Pesanan:</span>
-                <span className="ml-2 font-mono text-xs text-ink">{draft.token}</span>
+                <span className="ml-2 font-semibold text-ink">{draft.token}</span>
               </div>
               <div>
                 <span className="text-ink-soft">Dibuat:</span>
