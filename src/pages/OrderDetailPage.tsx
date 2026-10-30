@@ -1,19 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Order } from "../types";
-import { fetchOrder, payRemaining } from "../services/orders";
+import { fetchOrder } from "../services/orders";
 import { formatDate, formatRupiah } from "../utils/format";
 import { generateOrderPDF } from "../utils/pdf";
-import { useToast } from "../contexts/ToastContext";
 import { Button, ErrorState, Spinner, StatusBadge } from "../components/ui";
 
 export function OrderDetailPage() {
-  const { showToast } = useToast();
   const { id } = useParams();
   const [order, setOrder] = useState<Order | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [isPaying, setIsPaying] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -33,43 +30,6 @@ export function OrderDetailPage() {
     load();
   }, [load]);
 
-  useEffect(() => {
-    if (!order) return;
-    const needsRefresh = order.status === "pending" || order.status === "partially_paid";
-    if (!needsRefresh) return;
-
-    const interval = setInterval(async () => {
-      try {
-        const data = await fetchOrder(Number(id));
-        setOrder(data);
-      } catch {
-        // Silent fail on refresh
-      }
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [order, id]);
-
-  async function handlePayRemaining() {
-    if (!order) return;
-    setIsPaying(true);
-    const newWindow = window.open('about:blank', '_blank');
-    try {
-      const response = await payRemaining(order.id);
-      showToast("success", "Pembayaran sedang diproses");
-      
-      if (newWindow && response.invoice_url) {
-        newWindow.location.href = response.invoice_url;
-      }
-      load();
-    } catch (e: any) {
-      console.log(e.message)
-      setError("Gagal memulai pembayaran. Silakan coba lagi.");
-    } finally {
-      setIsPaying(false);
-    }
-  }
-
   if (isLoading) return <Spinner />;
   if (error || !order) {
     return (
@@ -80,8 +40,6 @@ export function OrderDetailPage() {
   }
 
   const remaining = parseFloat(order.remaining_amount);
-  const canPayRemaining =
-    remaining > 0 && (order.status === "partially_paid" || order.status === "pending");
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -89,9 +47,9 @@ export function OrderDetailPage() {
         ← Semua pesanan
       </Link>
 
-      <div className="mt-4 flex items-center justify-between">
+      <div className="mt-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Pesanan #{order.id}</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">Pesanan #{order.order_id}</h1>
           <p className="mt-1 text-sm text-ink-soft">{formatDate(order.created_at)}</p>
         </div>
         <div className="flex items-center gap-3">
@@ -106,7 +64,7 @@ export function OrderDetailPage() {
         </div>
       </div>
 
-      <section className="mt-6 rounded-2xl border border-ink/10 bg-cream p-5">
+      <section className="mt-6 rounded-2xl border border-ink/10 bg-cream p-4 sm:p-5">
         <h2 className="mb-3 font-display text-lg font-semibold text-ink">Item Pesanan</h2>
         <ul className="divide-y divide-ink/10">
           {order.items.map((item) => (
@@ -143,23 +101,18 @@ export function OrderDetailPage() {
         </div>
       </section>
 
-      <section className="mt-4 rounded-2xl border border-ink/10 bg-cream p-5 text-sm">
+      <section className="mt-4 rounded-2xl border border-ink/10 bg-cream p-4 sm:p-5 text-sm">
         <h2 className="mb-3 font-display text-lg font-semibold text-ink">Kontak Pemesan</h2>
         <p className="text-ink">{order.customer_name}</p>
         <p className="text-ink-soft">{order.customer_email}</p>
         <p className="text-ink-soft">{order.customer_phone}</p>
       </section>
 
-      {canPayRemaining && (
-        <div className="mt-6 rounded-2xl border border-brand/30 bg-brand-light/50 p-5">
-          <p className="text-sm text-ink">
-            Sisa pembayaran <strong>{formatRupiah(order.remaining_amount)}</strong>
-            {order.due_date && <> harus dilunasi sebelum {formatDate(order.due_date)}</>}.
-          </p>
-          <Button onClick={handlePayRemaining} disabled={isPaying} className="mt-4">
-            {isPaying ? "Memproses..." : "Bayar Sisa Sekarang"}
-          </Button>
-        </div>
+      {order.pickup_datetime && (
+        <section className="mt-4 rounded-2xl border border-ink/10 bg-cream p-4 sm:p-5 text-sm">
+          <h2 className="mb-3 font-display text-lg font-semibold text-ink">Waktu Pengambilan</h2>
+          <p className="text-ink">{formatDate(order.pickup_datetime)}</p>
+        </section>
       )}
     </div>
   );

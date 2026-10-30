@@ -83,7 +83,7 @@ export function AdminOrdersPage() {
               {filtered.map((order) => (
                 <tr key={order.id}>
                   <td className="px-4 py-3">
-                    <p className="font-semibold text-ink">#{order.id}</p>
+                    <p className="font-semibold text-ink">#{order.order_id}</p>
                     <p className="text-xs text-ink-soft">{formatDate(order.created_at)}</p>
                   </td>
                   <td className="px-4 py-3">

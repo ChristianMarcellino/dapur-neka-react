@@ -11,7 +11,6 @@ import { ProductDetailPage } from "./pages/ProductDetailPage";
 import { AboutPage } from "./pages/AboutPage";
 import { CartPage } from "./pages/CartPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
-import { PaymentSuccessPage } from "./pages/PaymentSuccessPage";
 import { OrdersPage } from "./pages/OrdersPage";
 import { OrderDetailPage } from "./pages/OrderDetailPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -45,7 +44,6 @@ function AppContent() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="checkout" element={<CheckoutPage />} />
-            <Route path="payment/success" element={<PaymentSuccessPage />} />
             <Route path="orders" element={<OrdersPage />} />
             <Route path="orders/:id" element={<OrderDetailPage />} />
           </Route>

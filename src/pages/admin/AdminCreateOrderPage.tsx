@@ -18,9 +18,11 @@ interface FormData {
   customer_name: string;
   customer_email: string;
   customer_phone: string;
+  order_method: "whatsapp" | "offline";
   payment_type: "full" | "partial";
-  payment_method: "online" | "whatsapp";
+  pickup_datetime: string;
   due_date: string;
+  paid_amount: string;
 }
 
 export function AdminCreateOrderPage() {
@@ -40,9 +42,11 @@ export function AdminCreateOrderPage() {
     customer_name: "",
     customer_email: "",
     customer_phone: "",
+    order_method: "offline",
     payment_type: "full",
-    payment_method: "online",
+    pickup_datetime: "",
     due_date: "",
+    paid_amount: "0",
   });
 
   const load = useCallback(() => {
@@ -73,11 +77,6 @@ export function AdminCreateOrderPage() {
   const hasDpEligibleItems = orderItems.some(
     (item) => item.product.category === "bakery" || item.product.category === "catering"
   );
-
-  // DP is 20% only for bakery and catering items
-  const dpPercentage = hasDpEligibleItems ? 0.2 : 0;
-  const payNow = formData.payment_type === "partial" ? totalPrice * dpPercentage : totalPrice;
-  const remaining = formData.payment_type === "partial" ? totalPrice - payNow : 0;
 
   function addItem(product: Product) {
     const existing = orderItems.find((item) => item.product_id === product.id);
@@ -126,9 +125,11 @@ export function AdminCreateOrderPage() {
         customer_name: formData.customer_name,
         customer_email: formData.customer_email,
         customer_phone: formData.customer_phone,
+        order_method: formData.order_method,
         payment_type: formData.payment_type,
-        payment_method: formData.payment_method,
+        pickup_datetime: formData.pickup_datetime,
         due_date: formData.payment_type === "partial" ? formData.due_date : undefined,
+        paid_amount: formData.paid_amount ? parseFloat(formData.paid_amount) : undefined,
         items: orderItems.map((item) => ({
           product_id: item.product_id,
           quantity: item.quantity,
@@ -247,103 +248,126 @@ export function AdminCreateOrderPage() {
           </section>
 
           <section className="rounded-2xl border border-ink/10 bg-cream p-5">
-            <h2 className="mb-4 font-display text-lg font-semibold text-ink">Metode Pembayaran</h2>
+            <h2 className="mb-4 font-display text-lg font-semibold text-ink">Metode Pemesanan</h2>
             <div className="space-y-3">
               <label
                 className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                  formData.payment_method === "online" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                  formData.order_method === "whatsapp" ? "border-brand bg-brand-light/50" : "border-ink/15"
                 }`}
               >
                 <input
                   type="radio"
-                  name="payment_method"
-                  checked={formData.payment_method === "online"}
-                  onChange={() => setFormData({ ...formData, payment_method: "online" })}
-                  className="mt-1 accent-brand"
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">Pembayaran Online</span>
-                  <span className="block text-sm text-ink-soft">
-                    Bayar melalui gateway pembayaran Xendit
-                  </span>
-                </span>
-              </label>
-
-              <label
-                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                  formData.payment_method === "whatsapp" ? "border-brand bg-brand-light/50" : "border-ink/15"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="payment_method"
-                  checked={formData.payment_method === "whatsapp"}
-                  onChange={() => setFormData({ ...formData, payment_method: "whatsapp" })}
+                  name="order_method"
+                  checked={formData.order_method === "whatsapp"}
+                  onChange={() => setFormData({ ...formData, order_method: "whatsapp" })}
                   className="mt-1 accent-brand"
                 />
                 <span>
                   <span className="block text-sm font-semibold text-ink">WhatsApp</span>
                   <span className="block text-sm text-ink-soft">
-                    Kirim pesanan via WhatsApp ke pelanggan
+                    Pesanan via WhatsApp ke pelanggan
                   </span>
                 </span>
               </label>
 
-              {formData.payment_method === "online" && (
-                <>
-                  <label
-                    className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                      formData.payment_type === "full" ? "border-brand bg-brand-light/50" : "border-ink/15"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="payment_type"
-                      checked={formData.payment_type === "full"}
-                      onChange={() => setFormData({ ...formData, payment_type: "full" })}
-                      className="mt-1 accent-brand"
-                    />
-                    <span>
-                      <span className="block text-sm font-semibold text-ink">Bayar Penuh</span>
-                      <span className="block text-sm text-ink-soft">
-                        Bayar {formatRupiah(totalPrice)} sekarang, selesai.
-                      </span>
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                  formData.order_method === "offline" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="order_method"
+                  checked={formData.order_method === "offline"}
+                  onChange={() => setFormData({ ...formData, order_method: "offline" })}
+                  className="mt-1 accent-brand"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">Offline</span>
+                  <span className="block text-sm text-ink-soft">
+                    Pesanan langsung (walk-in)
+                  </span>
+                </span>
+              </label>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-ink/10 bg-cream p-5">
+            <h2 className="mb-4 font-display text-lg font-semibold text-ink">Waktu Pengambilan</h2>
+            <Input
+              label="Pilih Tanggal & Waktu"
+              type="datetime-local"
+              value={formData.pickup_datetime}
+              onChange={(e) => setFormData({ ...formData, pickup_datetime: e.target.value })}
+              required
+            />
+          </section>
+
+          <section className="rounded-2xl border border-ink/10 bg-cream p-5">
+            <h2 className="mb-4 font-display text-lg font-semibold text-ink">Metode Pembayaran</h2>
+            <div className="space-y-3">
+              <label
+                className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                  formData.payment_type === "full" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="payment_type"
+                  checked={formData.payment_type === "full"}
+                  onChange={() => setFormData({ ...formData, payment_type: "full" })}
+                  className="mt-1 accent-brand"
+                />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">Bayar Penuh</span>
+                  <span className="block text-sm text-ink-soft">
+                    Bayar {formatRupiah(totalPrice)} sekarang, selesai.
+                  </span>
+                </span>
+              </label>
+
+              {hasDpEligibleItems && (
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
+                    formData.payment_type === "partial" ? "border-brand bg-brand-light/50" : "border-ink/15"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="payment_type"
+                    checked={formData.payment_type === "partial"}
+                    onChange={() => setFormData({ ...formData, payment_type: "partial" })}
+                    className="mt-1 accent-brand"
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold text-ink">Bayar DP 20%</span>
+                    <span className="block text-sm text-ink-soft">
+                      Bayar {formatRupiah(totalPrice * 0.2)} sekarang, sisanya sebelum jatuh tempo.
                     </span>
-                  </label>
+                  </span>
+                </label>
+              )}
 
-                  {hasDpEligibleItems && (
-                    <label
-                      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors ${
-                        formData.payment_type === "partial" ? "border-brand bg-brand-light/50" : "border-ink/15"
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="payment_type"
-                        checked={formData.payment_type === "partial"}
-                        onChange={() => setFormData({ ...formData, payment_type: "partial" })}
-                        className="mt-1 accent-brand"
-                      />
-                      <span>
-                        <span className="block text-sm font-semibold text-ink">Bayar DP 20%</span>
-                        <span className="block text-sm text-ink-soft">
-                          Bayar {formatRupiah(totalPrice * 0.2)} sekarang, sisanya sebelum jatuh tempo.
-                        </span>
-                      </span>
-                    </label>
-                  )}
+              {formData.payment_type === "partial" && (
+                <Input
+                  label="Tanggal Jatuh Tempo Pelunasan"
+                  type="date"
+                  value={formData.due_date}
+                  min={new Date().toISOString().slice(0, 10)}
+                  onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
+                  required
+                />
+              )}
 
-                  {formData.payment_type === "partial" && (
-                    <Input
-                      label="Tanggal Jatuh Tempo Pelunasan"
-                      type="date"
-                      value={formData.due_date}
-                      min={new Date().toISOString().slice(0, 10)}
-                      onChange={(e) => setFormData({ ...formData, due_date: e.target.value })}
-                      required
-                    />
-                  )}
-                </>
+              {formData.order_method === "offline" && (
+                <Input
+                  label="Jumlah yang Sudah Dibayar"
+                  type="number"
+                  value={formData.paid_amount}
+                  onChange={(e) => setFormData({ ...formData, paid_amount: e.target.value })}
+                  min="0"
+                  step="0.01"
+                />
               )}
             </div>
           </section>
@@ -369,19 +393,23 @@ export function AdminCreateOrderPage() {
                 <span className="text-ink-soft">Total Pesanan</span>
                 <span className="font-semibold text-ink">{formatRupiah(totalPrice)}</span>
               </div>
-              {formData.payment_method === "online" && (
+              {formData.payment_type === "partial" && hasDpEligibleItems && (
                 <>
                   <div className="flex justify-between">
-                    <span className="text-ink-soft">Bayar Sekarang</span>
-                    <span className="font-bold text-brand">{formatRupiah(payNow)}</span>
+                    <span className="text-ink-soft">DP 20%</span>
+                    <span className="font-bold text-brand">{formatRupiah(totalPrice * 0.2)}</span>
                   </div>
-                  {remaining > 0 && (
-                    <div className="flex justify-between">
-                      <span className="text-ink-soft">Sisa Pembayaran</span>
-                      <span className="font-medium text-ink">{formatRupiah(remaining)}</span>
-                    </div>
-                  )}
+                  <div className="flex justify-between">
+                    <span className="text-ink-soft">Sisa Pembayaran</span>
+                    <span className="font-medium text-ink">{formatRupiah(totalPrice * 0.8)}</span>
+                  </div>
                 </>
+              )}
+              {formData.order_method === "offline" && formData.paid_amount && (
+                <div className="flex justify-between">
+                  <span className="text-ink-soft">Sudah Dibayar</span>
+                  <span className="font-medium text-emerald-700">{formatRupiah(parseFloat(formData.paid_amount))}</span>
+                </div>
               )}
             </div>
 

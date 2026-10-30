@@ -29,15 +29,6 @@ export interface OrderItem {
   subtotal: number;
 }
 
-export interface Payment {
-  id: number;
-  order_id: number;
-  transaction_id: string;
-  amount: string;
-  status: "pending" | "paid" | "failed" | "expired";
-  paid_at: string | null;
-}
-
 export type OrderStatus =
   | "pending"
   | "partially_paid"
@@ -47,21 +38,21 @@ export type OrderStatus =
 
 export interface Order {
   id: number;
+  order_id: string;
   user_id: number | null;
   customer_name: string;
   customer_email: string;
   customer_phone: string;
   total: string;
+  order_method: "whatsapp" | "offline";
   payment_type: "full" | "partial";
-  payment_method: "online" | "whatsapp";
-  category: ProductCategory | null;
   paid_amount: string;
   remaining_amount: string;
   status: OrderStatus;
+  pickup_datetime: string | null;
   due_date: string | null;
   created_at: string;
   items: OrderItem[];
-  payments?: Payment[];
   user?: User | null;
 }
 
@@ -84,5 +75,4 @@ export interface AuthResponse {
 export interface CreateOrderResponse {
   message: string;
   data: Order;
-  invoice_url: string;
 }
